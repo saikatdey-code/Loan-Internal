@@ -416,10 +416,14 @@ const SHGDetailsScreen: React.FC<Props> = ({ navigation, route }) => {
 
     if (!certificate) {
       newErrors.certificate = 'C is required';
+    } else if (certificate.fileSize > 200 * 1024) {
+      newErrors.certificate = 'Certificate exceeds 200 KB';
     }
 
     if (!bankCopy) {
       newErrors.bankCopy = 'P is required';
+    } else if (bankCopy.fileSize > 200 * 1024) {
+      newErrors.bankCopy = 'Bank Passbook exceeds 200 KB';
     }
 
     setErrors(newErrors);

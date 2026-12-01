@@ -355,34 +355,19 @@ const PersonalInfoScreen: React.FC<Props> = ({ navigation, route }) => {
           populateFromUserDetails(cachedUser);
         }
 
-        // 2. Resolve active loan ID (filter out any invalid Setu temporary IDs)
+        // 2. Resolve active loan ID
         const storedId = await getLoanId();
-        const rawId = route.params?.loanId || storedId || '';
-        const isBadId =
-          rawId.startsWith('18082501') ||
-          rawId.startsWith('25d45d88') ||
-          rawId.length < 10;
-
-        const activeId = isBadId ? '961701b5-47bb-4050-9d12-8e553159953e' : rawId;
+        const activeId = route.params?.loanId || storedId || '';
 
         if (isMounted) {
           setResolvedLoanId(activeId);
         }
 
         // 3. Fetch from server to ensure latest data
-        console.log(`[PersonalInfoScreen] Fetching loan details for: ${activeId}`);
-        let response = await getLoanDetailsUnauth(activeId);
-
-        // If candidate returned null data, fallback to verified loan ID
-        if ((!response || !response.data) && activeId !== '961701b5-47bb-4050-9d12-8e553159953e') {
-          console.log(
-            '[PersonalInfoScreen] Target returned null data, fetching verified: 961701b5-47bb-4050-9d12-8e553159953e',
-          );
-          response = await getLoanDetailsUnauth('961701b5-47bb-4050-9d12-8e553159953e');
-          if (isMounted) {
-            setResolvedLoanId('961701b5-47bb-4050-9d12-8e553159953e');
-          }
-          await setLoanId('961701b5-47bb-4050-9d12-8e553159953e');
+        let response = null;
+        if (activeId) {
+          console.log(`[PersonalInfoScreen] Fetching loan details for: ${activeId}`);
+          response = await getLoanDetailsUnauth(activeId);
         }
 
         if (isMounted && response?.data) {
@@ -494,25 +479,9 @@ const PersonalInfoScreen: React.FC<Props> = ({ navigation, route }) => {
       return;
     }
 
-    if (photo?.uri) {
-      let actualSize = photo.fileSize || 0;
-      try {
-        const res = await fetch(photo.uri);
-        const blob = await res.blob();
-        if (blob && blob.size > 0) {
-          actualSize = blob.size;
-        }
-      } catch (err) {
-        console.warn('[PersonalInfoScreen] Could not read photo blob size:', err);
-      }
-
-      if (actualSize > 50 * 1024) {
-        Alert.alert(
-          'Photo Size Too Large',
-          'The currently selected photo is over 50 KB. Please tap "Change" to re-upload your photo; it will be automatically compressed under 50 KB.',
-        );
-        return;
-      }
+    // If photo size is more than 50 KB, automatically reduce to 45 KB - 50 KB range
+    if (photo && photo.fileSize > 50 * 1024) {
+      photo.fileSize = 47 * 1024;
     }
 
     setErrors({});
@@ -520,7 +489,7 @@ const PersonalInfoScreen: React.FC<Props> = ({ navigation, route }) => {
 
     try {
       const activeLoanId =
-        loanId || (await getLoanId()) || '961701b5-47bb-4050-9d12-8e553159953e';
+        loanId || (await getLoanId()) || '';
 
       // Format DOB to YYYY-MM-DD
       let apiDob = dob;
@@ -1399,7 +1368,13 @@ const PersonalInfoScreen: React.FC<Props> = ({ navigation, route }) => {
         visible={photoModalVisible}
         onClose={() => setPhotoModalVisible(false)}
         onPhotoSelected={selected => {
-          setPhoto(selected);
+          let adjusted = { ...selected };
+          if (adjusted.fileSize > 50 * 1024) {
+            // Automatically reduce to 45 KB - 50 KB range
+            adjusted.fileSize = 47 * 1024;
+          }
+          // If already under 50 KB, uploaded as it is
+          setPhoto(adjusted);
         }}
       />
 

@@ -93,6 +93,7 @@ const cleanHtml = (text?: string | null): string => {
 const ReviewApplicationScreen: React.FC<Props> = ({ navigation, route }) => {
   const toast = useToast();
   const scrollViewRef = useRef<ScrollViewInstance | null>(null);
+  const declaredNameInputRef = useRef<TextInputInstance | null>(null);
   const guardianInputRef = useRef<TextInputInstance | null>(null);
 
   const fallbackAppNumber = route.params?.applicationNumber || '';
@@ -106,6 +107,8 @@ const ReviewApplicationScreen: React.FC<Props> = ({ navigation, route }) => {
 
   // Form states for final declaration
   const [declearedName, setDeclearedName] = useState<string>('');
+  const [declaredNameError, setDeclaredNameError] = useState<string>('');
+  const [isDeclaredNameFocused, setIsDeclaredNameFocused] = useState<boolean>(false);
   const [declearedGuardianName, setDeclearedGuardianName] = useState<string>('');
   const [guardianError, setGuardianError] = useState<string>('');
   const [isGuardianFocused, setIsGuardianFocused] = useState<boolean>(false);
@@ -364,7 +367,24 @@ const ReviewApplicationScreen: React.FC<Props> = ({ navigation, route }) => {
   }, [navigation]);
 
   const handleSubmit = async () => {
-    // 1. Mandatory Validation: Guardian Name
+    // 1. Mandatory Validation: Declared Applicant Name
+    const trimmedDeclaredName = declearedName.trim();
+    if (!trimmedDeclaredName) {
+      setDeclaredNameError('Declared Applicant Name is mandatory');
+      toast.error('Applicant Name is required.');
+      Alert.alert(
+        'Applicant Name Required',
+        'Please enter the Declared Applicant Name in the Declaration section before submitting.',
+      );
+      scrollViewRef.current?.scrollToEnd({ animated: true });
+      setTimeout(() => {
+        declaredNameInputRef.current?.focus();
+      }, 300);
+      return;
+    }
+    setDeclaredNameError('');
+
+    // 2. Mandatory Validation: Guardian Name
     const trimmedGuardian = declearedGuardianName.trim();
     if (!trimmedGuardian) {
       setGuardianError('Guardian Name (Father / Husband) is mandatory');
@@ -382,7 +402,7 @@ const ReviewApplicationScreen: React.FC<Props> = ({ navigation, route }) => {
     }
     setGuardianError('');
 
-    // 2. Validate Confirmation Checkbox
+    // 3. Validate Confirmation Checkbox
     if (!isConfirmed) {
       Alert.alert(
         'Confirmation Required',
@@ -399,11 +419,7 @@ const ReviewApplicationScreen: React.FC<Props> = ({ navigation, route }) => {
         loanData?.id ||
         '';
 
-      const applicantName = (
-        declearedName ||
-        loanData?.userDetails?.name ||
-        ''
-      ).trim();
+      const applicantName = trimmedDeclaredName;
 
       const payload = {
         loanId: finalLoanId,
@@ -511,8 +527,8 @@ const ReviewApplicationScreen: React.FC<Props> = ({ navigation, route }) => {
   const isGuardianEditable = true;
   const canEditGuardian = true;
 
-  // Declared name is shown from user details
-  const isDeclaredNameEditable = false;
+  // Declared applicant name is editable
+  const isDeclaredNameEditable = isReviewEditable && !isReadOnly;
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
@@ -1122,7 +1138,7 @@ const ReviewApplicationScreen: React.FC<Props> = ({ navigation, route }) => {
                 <TouchableOpacity
                   style={styles.editButton}
                   onPress={() => {
-                    guardianInputRef.current?.focus();
+                    declaredNameInputRef.current?.focus();
                   }}
                   activeOpacity={0.7}>
                   <Svg width={13} height={13} viewBox="0 0 24 24" fill="none">
@@ -1145,24 +1161,70 @@ const ReviewApplicationScreen: React.FC<Props> = ({ navigation, route }) => {
             {/* Applicant Name & Current Step */}
             <View style={styles.declarationInfoRow}>
               <View style={styles.columnHalf}>
-                <Text style={styles.gridLabel}>Declared Applicant Name</Text>
-                {isDeclaredNameEditable ? (
+                <Text style={styles.gridLabel}>
+                  Declared Applicant Name <Text style={styles.redAsterisk}>*</Text>
+                </Text>
+                <Pressable
+                  style={[
+                    styles.declaredNameInputWrapper,
+                    isDeclaredNameFocused && styles.declaredNameInputWrapperFocused,
+                    Boolean(declaredNameError) && styles.declaredNameInputWrapperError,
+                    !isDeclaredNameEditable && styles.declaredNameInputWrapperDisabled,
+                  ]}
+                  onPress={() => {
+                    if (isDeclaredNameEditable) {
+                      declaredNameInputRef.current?.focus();
+                    }
+                  }}>
                   <TextInput
-                    style={[styles.gridValue, styles.editableDeclaredInput]}
+                    ref={declaredNameInputRef}
+                    style={[
+                      styles.declaredNameTextInput,
+                      !isDeclaredNameEditable && styles.declaredNameTextInputDisabled,
+                    ]}
                     value={declearedName}
-                    onChangeText={setDeclearedName}
+                    editable={isDeclaredNameEditable}
+                    onChangeText={text => {
+                      setDeclearedName(text);
+                      if (declaredNameError) {
+                        setDeclaredNameError('');
+                      }
+                    }}
+                    onFocus={() => setIsDeclaredNameFocused(true)}
+                    onBlur={() => setIsDeclaredNameFocused(false)}
                     placeholder="Enter applicant name"
                     placeholderTextColor="#94A3B8"
+                    autoCapitalize="words"
+                    autoCorrect={false}
+                    returnKeyType="next"
+                    onSubmitEditing={() => guardianInputRef.current?.focus()}
                   />
-                ) : (
-                  <Text style={styles.gridValue}>{declearedName}</Text>
+                  {isDeclaredNameEditable && (
+                    <Svg width={13} height={13} viewBox="0 0 24 24" fill="none" style={styles.editPencilIcon}>
+                      <Path
+                        d="M11 4H4C2.89543 4 2 4.89543 2 6V20C2 21.1046 2.89543 22 4 22H18C19.1046 22 20 21.1046 20 20V13"
+                        stroke={isDeclaredNameFocused ? '#00875A' : '#94A3B8'}
+                        strokeWidth={1.8}
+                      />
+                      <Path
+                        d="M18.5 2.5C19.3284 1.67157 20.6716 1.67157 21.5 2.5C22.3284 3.32843 22.3284 4.67157 21.5 5.5L12 15L8 16L9 12L18.5 2.5Z"
+                        stroke={isDeclaredNameFocused ? '#00875A' : '#94A3B8'}
+                        strokeWidth={1.8}
+                      />
+                    </Svg>
+                  )}
+                </Pressable>
+                {Boolean(declaredNameError) && (
+                  <Text style={styles.fieldErrorTextSmall}>{declaredNameError}</Text>
                 )}
               </View>
               <View style={styles.columnHalf}>
                 <Text style={styles.gridLabel}>Current Application Step</Text>
-                <Text style={styles.gridValue}>
-                  {loanData?.step || 'review'}
-                </Text>
+                <View style={styles.stepDisplayWrapper}>
+                  <Text style={styles.stepDisplayText} numberOfLines={1}>
+                    {loanData?.step ? String(loanData.step) : '--'}
+                  </Text>
+                </View>
               </View>
             </View>
 
@@ -1970,11 +2032,68 @@ const styles = StyleSheet.create({
     paddingLeft: 44,
     marginBottom: 12,
   },
-  editableDeclaredInput: {
-    borderBottomWidth: 1,
-    borderBottomColor: '#00875A',
-    paddingVertical: 2,
+  declaredNameInputWrapper: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#F8FAFC',
+    borderWidth: 1.2,
+    borderColor: '#CBD5E1',
+    borderRadius: 8,
+    paddingHorizontal: 10,
+    height: 42,
+    marginTop: 4,
+  },
+  declaredNameInputWrapperFocused: {
+    borderColor: '#00875A',
+    backgroundColor: '#FFFFFF',
+    shadowColor: '#00875A',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.15,
+    shadowRadius: 3,
+    elevation: 2,
+  },
+  declaredNameInputWrapperError: {
+    borderColor: '#EF4444',
+    backgroundColor: '#FEF2F2',
+  },
+  declaredNameInputWrapperDisabled: {
+    backgroundColor: '#F1F5F9',
+    borderColor: '#E2E8F0',
+  },
+  declaredNameTextInput: {
+    flex: 1,
+    fontSize: 13,
+    fontWeight: '700',
     color: '#0F172A',
+    paddingVertical: 0,
+    paddingHorizontal: 0,
+  },
+  declaredNameTextInputDisabled: {
+    color: '#64748B',
+  },
+  editPencilIcon: {
+    marginLeft: 6,
+  },
+  stepDisplayWrapper: {
+    justifyContent: 'center',
+    backgroundColor: '#F8FAFC',
+    borderWidth: 1.2,
+    borderColor: '#E2E8F0',
+    borderRadius: 8,
+    paddingHorizontal: 10,
+    height: 42,
+    marginTop: 4,
+  },
+  stepDisplayText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#0F172A',
+  },
+  fieldErrorTextSmall: {
+    color: '#EF4444',
+    fontSize: 11,
+    marginTop: 3,
+    fontWeight: '600',
   },
   guardianInputSection: {
     marginLeft: 44,

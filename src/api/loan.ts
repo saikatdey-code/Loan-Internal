@@ -108,10 +108,13 @@ export const updatePersonalDetailsUnauth = async (
         ? payload.photo.uri.replace('file://', '')
         : payload.photo.uri;
 
+    const rawFileName = payload.photo.fileName || `photo_${Date.now()}.jpg`;
+    const uploadFileName = rawFileName.replace(/\.(png|webp|heic|jpeg)$/i, '.jpg');
+
     formData.append('photo', {
       uri: fileUri,
-      name: payload.photo.fileName || `photo_${Date.now()}.jpg`,
-      type: payload.photo.type || 'image/jpeg',
+      name: uploadFileName,
+      type: 'image/jpeg',
     } as any);
   }
 
