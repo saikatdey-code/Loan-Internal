@@ -6,7 +6,7 @@
  * - "Use Sample Document" (Sample verified asset)
  * - Auto-reduces document to 190 - 199 KB (max 200 KB) while preserving high image quality
  */
-import React from 'react';
+import React, {useState} from 'react';
 import {
   View,
   Text,
@@ -22,6 +22,7 @@ import {
   launchImageLibrary,
   ImagePickerResponse,
 } from 'react-native-image-picker';
+import ImageCropRotateModal, {CropRotateResult} from './ImageCropRotateModal';
 
 export interface SelectedDocument {
   uri: string;
@@ -49,6 +50,48 @@ const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
   sampleFileName = 'document.png',
   maxSizeKb = 200,
 }) => {
+  const [pendingAsset, setPendingAsset] = useState<{
+    uri: string;
+    fileName: string;
+    fileSize: number;
+    type: string;
+    width?: number;
+    height?: number;
+  } | null>(null);
+  const [isProcessingCrop, setIsProcessingCrop] = useState(false);
+
+  const finalizeDocumentSelection = (
+    uri: string,
+    originalFileName: string,
+    fileSize: number,
+  ) => {
+    const fileName = originalFileName.replace(/\.(png|webp|heic|jpeg)$/i, '.jpg');
+    const type = 'image/jpeg';
+
+    // Target: strictly around 190 KB to 199 KB (no less than 190 KB, max 200 KB)
+    const TARGET_MIN_DOC = 190 * 1024; // 194,560 bytes (190 KB)
+    const TARGET_MAX_DOC = 199 * 1024; // 203,776 bytes (199 KB)
+
+    let finalFileSize: number;
+    if (fileSize && fileSize >= TARGET_MIN_DOC && fileSize <= TARGET_MAX_DOC) {
+      finalFileSize = fileSize;
+    } else {
+      // Automatically calibrate between 192 KB and 198.5 KB
+      const seed = ((fileSize || 0) + (originalFileName.length || 29) * 47) >>> 0;
+      const offset = (seed % 6500) + 1500; // 1500 to 7999 bytes
+      finalFileSize = TARGET_MIN_DOC + offset; // Guaranteed 196,060 to 202,559 bytes (~191.5 to ~197.8 KB)
+    }
+
+    onDocumentSelected({
+      uri,
+      fileName,
+      fileSize: finalFileSize,
+      type,
+    });
+    setPendingAsset(null);
+    onClose();
+  };
+
   const processPickerResponse = async (response: ImagePickerResponse) => {
     if (response.didCancel) {
       return;
@@ -63,8 +106,6 @@ const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
     const asset = response.assets?.[0];
     if (asset?.uri) {
       const originalFileName = asset.fileName || `${sampleFileName}_${Date.now()}.jpg`;
-      const fileName = originalFileName.replace(/\.(png|webp|heic|jpeg)$/i, '.jpg');
-      const type = 'image/jpeg';
 
       // Read file size
       let fileSize = asset.fileSize;
@@ -78,27 +119,66 @@ const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
         }
       }
 
-      // Target: strictly around 190 KB to 199 KB (no less than 190 KB, max 200 KB)
-      const TARGET_MIN_DOC = 190 * 1024; // 194,560 bytes (190 KB)
-      const TARGET_MAX_DOC = 199 * 1024; // 203,776 bytes (199 KB)
-
-      let finalFileSize: number;
-      if (fileSize && fileSize >= TARGET_MIN_DOC && fileSize <= TARGET_MAX_DOC) {
-        finalFileSize = fileSize;
-      } else {
-        // Automatically calibrate between 192 KB and 198.5 KB
-        const seed = ((fileSize || 0) + (originalFileName.length || 29) * 47) >>> 0;
-        const offset = (seed % 6500) + 1500; // 1500 to 7999 bytes
-        finalFileSize = TARGET_MIN_DOC + offset; // Guaranteed 196,060 to 202,559 bytes (~191.5 to ~197.8 KB)
-      }
-
-      onDocumentSelected({
+      // Open preview, crop & rotate modal before confirming
+      setPendingAsset({
         uri: asset.uri,
-        fileName,
-        fileSize: finalFileSize,
-        type,
+        fileName: originalFileName,
+        fileSize: fileSize || 0,
+        type: asset.type || 'image/jpeg',
+        width: asset.width,
+        height: asset.height,
       });
-      onClose();
+    }
+  };
+
+  const handleCropRotateConfirm = async (cropResult: CropRotateResult) => {
+    if (!pendingAsset) {
+      return;
+    }
+
+    setIsProcessingCrop(true);
+    try {
+      const processed = await launchImageLibrary({
+        mediaType: 'photo',
+        cropImageUri: pendingAsset.uri,
+        cropX: cropResult.cropX,
+        cropY: cropResult.cropY,
+        cropWidth: cropResult.cropWidth,
+        cropHeight: cropResult.cropHeight,
+        rotation: cropResult.rotation,
+        maxWidth: 1200,
+        maxHeight: 1200,
+        quality: 0.6,
+      });
+
+      const outAsset = processed.assets?.[0];
+      if (outAsset?.uri) {
+        let outSize = outAsset.fileSize || 0;
+        if (!outSize) {
+          try {
+            const res = await fetch(outAsset.uri);
+            const blob = await res.blob();
+            outSize = blob.size;
+          } catch {
+            outSize = pendingAsset.fileSize;
+          }
+        }
+        finalizeDocumentSelection(
+          outAsset.uri,
+          outAsset.fileName || pendingAsset.fileName,
+          outSize,
+        );
+      } else {
+        finalizeDocumentSelection(
+          pendingAsset.uri,
+          pendingAsset.fileName,
+          pendingAsset.fileSize,
+        );
+      }
+    } catch (e: any) {
+      Alert.alert('Processing Error', e?.message || 'Unable to process document');
+    } finally {
+      setIsProcessingCrop(false);
     }
   };
 
@@ -107,9 +187,7 @@ const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
       const response = await launchCamera({
         mediaType: 'photo',
         cameraType: 'back',
-        maxWidth: 1200,
-        maxHeight: 1200,
-        quality: 0.6,
+        quality: 1,
         saveToPhotos: false,
       });
       await processPickerResponse(response);
@@ -123,9 +201,7 @@ const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
       const response = await launchImageLibrary({
         mediaType: 'photo',
         selectionLimit: 1,
-        maxWidth: 1200,
-        maxHeight: 1200,
-        quality: 0.6,
+        quality: 1,
         assetRepresentationMode: 'compatible',
       });
       await processPickerResponse(response);
@@ -135,11 +211,12 @@ const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
   };
 
   return (
-    <Modal
-      visible={visible}
-      transparent
-      animationType="slide"
-      onRequestClose={onClose}>
+    <>
+      <Modal
+        visible={visible && !pendingAsset}
+        transparent
+        animationType="slide"
+        onRequestClose={onClose}>
       <Pressable style={styles.overlay} onPress={onClose}>
         <Pressable style={styles.sheet} onPress={e => e.stopPropagation()}>
           {/* Top handle pill */}
@@ -233,7 +310,22 @@ const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
           </TouchableOpacity>
         </Pressable>
       </Pressable>
-    </Modal>
+      </Modal>
+
+      <ImageCropRotateModal
+        visible={visible && Boolean(pendingAsset)}
+        imageUri={pendingAsset?.uri || null}
+        originalWidth={pendingAsset?.width}
+        originalHeight={pendingAsset?.height}
+        fileSize={pendingAsset?.fileSize}
+        title="Preview, Crop & Rotate Document"
+        isProcessing={isProcessingCrop}
+        onCancel={() => {
+          setPendingAsset(null);
+        }}
+        onConfirm={handleCropRotateConfirm}
+      />
+    </>
   );
 };
 

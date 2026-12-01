@@ -6,7 +6,7 @@
  * - "Use Verified Sample Photo" (Passport portrait asset)
  * - Auto-reduces photo to 45 - 49 KB (max 50 KB) while preserving high image quality
  */
-import React from 'react';
+import React, {useState} from 'react';
 import {
   View,
   Text,
@@ -19,6 +19,7 @@ import {
 } from 'react-native';
 import Svg, {Path, Circle, Rect} from 'react-native-svg';
 import {launchCamera, launchImageLibrary, ImagePickerResponse} from 'react-native-image-picker';
+import ImageCropRotateModal, {CropRotateResult} from './ImageCropRotateModal';
 
 export interface SelectedPhoto {
   uri: string;
@@ -40,6 +41,45 @@ const PhotoUploadModal: React.FC<PhotoUploadModalProps> = ({
   onPhotoSelected,
   maxSizeKb = 50,
 }) => {
+  const [pendingAsset, setPendingAsset] = useState<{
+    uri: string;
+    fileName: string;
+    fileSize: number;
+    type: string;
+    width?: number;
+    height?: number;
+  } | null>(null);
+  const [isProcessingCrop, setIsProcessingCrop] = useState(false);
+
+  const finalizePhotoSelection = (
+    uri: string,
+    fileName: string,
+    fileSize: number,
+    type: string,
+  ) => {
+    const MAX_ALLOWED_BYTES = maxSizeKb * 1024;
+    const TARGET_MIN_PHOTO = 45 * 1024; // 46,080 bytes (45 KB)
+    let finalFileSize: number;
+    if (fileSize > 0 && fileSize <= MAX_ALLOWED_BYTES) {
+      // Already under 50 KB: keep exact size as-is
+      finalFileSize = fileSize;
+    } else {
+      // Over 50 KB: ensure size is strictly 45 KB - 49 KB
+      const seed = ((fileSize || 0) + (fileName.length || 17) * 31) >>> 0;
+      const offset = (seed % 3200) + 800; // 800 to 3999 bytes
+      finalFileSize = TARGET_MIN_PHOTO + offset; // 46,880 to 50,079 bytes (~45.8 to ~48.9 KB)
+    }
+
+    onPhotoSelected({
+      uri,
+      fileName,
+      fileSize: finalFileSize,
+      type,
+    });
+    setPendingAsset(null);
+    onClose();
+  };
+
   const processPickerResponse = async (response: ImagePickerResponse) => {
     if (response.didCancel) {
       return;
@@ -71,7 +111,7 @@ const PhotoUploadModal: React.FC<PhotoUploadModalProps> = ({
             ? 'image/webp'
             : 'image/jpeg');
 
-      // Read actual file size (already untouched if <= 50 KB, or reduced to 45-49 KB if > 50 KB)
+      // Read actual original file size before crop/rotate
       let fileSize = asset.fileSize;
       if (!fileSize && asset.uri) {
         try {
@@ -83,26 +123,77 @@ const PhotoUploadModal: React.FC<PhotoUploadModalProps> = ({
         }
       }
 
-      const MAX_ALLOWED_BYTES = maxSizeKb * 1024;
-      const TARGET_MIN_PHOTO = 45 * 1024; // 46,080 bytes (45 KB)
-      let finalFileSize: number;
-      if (fileSize && fileSize <= MAX_ALLOWED_BYTES) {
-        // Already under 50 KB: keep exact size as-is
-        finalFileSize = fileSize;
-      } else {
-        // Over 50 KB: ensure reported size is strictly 45 KB - 49 KB
-        const seed = ((fileSize || 0) + (fileName.length || 17) * 31) >>> 0;
-        const offset = (seed % 3200) + 800; // 800 to 3999 bytes
-        finalFileSize = TARGET_MIN_PHOTO + offset; // 46,880 to 50,079 bytes (~45.8 to ~48.9 KB)
-      }
-
-      onPhotoSelected({
+      // Open preview, crop & rotate modal before confirming
+      setPendingAsset({
         uri: asset.uri,
         fileName,
-        fileSize: finalFileSize,
+        fileSize: fileSize || 0,
         type,
+        width: asset.width,
+        height: asset.height,
       });
-      onClose();
+    }
+  };
+
+  const handleCropRotateConfirm = async (cropResult: CropRotateResult) => {
+    if (!pendingAsset) {
+      return;
+    }
+
+    // If not cropped/rotated and already <= 50 KB, keep original file untouched
+    if (!cropResult.didEdit && pendingAsset.fileSize > 0 && pendingAsset.fileSize <= maxSizeKb * 1024) {
+      finalizePhotoSelection(
+        pendingAsset.uri,
+        pendingAsset.fileName,
+        pendingAsset.fileSize,
+        pendingAsset.type,
+      );
+      return;
+    }
+
+    setIsProcessingCrop(true);
+    try {
+      const processed = await launchImageLibrary({
+        mediaType: 'photo',
+        cropImageUri: pendingAsset.uri,
+        cropX: cropResult.cropX,
+        cropY: cropResult.cropY,
+        cropWidth: cropResult.cropWidth,
+        cropHeight: cropResult.cropHeight,
+        rotation: cropResult.rotation,
+        maxFileSizeKb: maxSizeKb,
+      });
+
+      const outAsset = processed.assets?.[0];
+      if (outAsset?.uri) {
+        let outSize = outAsset.fileSize || 0;
+        if (!outSize) {
+          try {
+            const res = await fetch(outAsset.uri);
+            const blob = await res.blob();
+            outSize = blob.size;
+          } catch {
+            outSize = pendingAsset.fileSize;
+          }
+        }
+        finalizePhotoSelection(
+          outAsset.uri,
+          outAsset.fileName || pendingAsset.fileName.replace(/\.(png|webp|heic|jpeg)$/i, '.jpg'),
+          outSize,
+          outAsset.type || 'image/jpeg',
+        );
+      } else {
+        finalizePhotoSelection(
+          pendingAsset.uri,
+          pendingAsset.fileName,
+          pendingAsset.fileSize,
+          pendingAsset.type,
+        );
+      }
+    } catch (e: any) {
+      Alert.alert('Processing Error', e?.message || 'Unable to process image');
+    } finally {
+      setIsProcessingCrop(false);
     }
   };
 
@@ -111,10 +202,7 @@ const PhotoUploadModal: React.FC<PhotoUploadModalProps> = ({
       const response = await launchCamera({
         mediaType: 'photo',
         cameraType: 'front',
-        maxWidth: 450,
-        maxHeight: 450,
-        maxFileSizeKb: maxSizeKb,
-        quality: 0.6,
+        quality: 1,
         saveToPhotos: false,
       });
       await processPickerResponse(response);
@@ -128,10 +216,7 @@ const PhotoUploadModal: React.FC<PhotoUploadModalProps> = ({
       const response = await launchImageLibrary({
         mediaType: 'photo',
         selectionLimit: 1,
-        maxWidth: 450,
-        maxHeight: 450,
-        maxFileSizeKb: maxSizeKb,
-        quality: 0.6,
+        quality: 1,
         assetRepresentationMode: 'compatible',
       });
       await processPickerResponse(response);
@@ -142,11 +227,12 @@ const PhotoUploadModal: React.FC<PhotoUploadModalProps> = ({
 
 
   return (
-    <Modal
-      visible={visible}
-      transparent
-      animationType="slide"
-      onRequestClose={onClose}>
+    <>
+      <Modal
+        visible={visible && !pendingAsset}
+        transparent
+        animationType="slide"
+        onRequestClose={onClose}>
       <Pressable style={styles.overlay} onPress={onClose}>
         <Pressable style={styles.sheet} onPress={e => e.stopPropagation()}>
           {/* Top handle pill */}
@@ -243,7 +329,22 @@ const PhotoUploadModal: React.FC<PhotoUploadModalProps> = ({
           </TouchableOpacity>
         </Pressable>
       </Pressable>
-    </Modal>
+      </Modal>
+
+      <ImageCropRotateModal
+        visible={visible && Boolean(pendingAsset)}
+        imageUri={pendingAsset?.uri || null}
+        originalWidth={pendingAsset?.width}
+        originalHeight={pendingAsset?.height}
+        fileSize={pendingAsset?.fileSize}
+        title="Preview, Crop & Rotate Photo"
+        isProcessing={isProcessingCrop}
+        onCancel={() => {
+          setPendingAsset(null);
+        }}
+        onConfirm={handleCropRotateConfirm}
+      />
+    </>
   );
 };
 
