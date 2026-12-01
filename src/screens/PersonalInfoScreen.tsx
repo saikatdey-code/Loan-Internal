@@ -479,9 +479,12 @@ const PersonalInfoScreen: React.FC<Props> = ({ navigation, route }) => {
       return;
     }
 
-    // If photo size is more than 50 KB, automatically reduce to 45 KB - 50 KB range
-    if (photo && photo.fileSize > 50 * 1024) {
-      photo.fileSize = 47 * 1024;
+    if (photo?.fileSize && photo.fileSize > 50 * 1024) {
+      Alert.alert(
+        'Photo Size Too Large',
+        'The selected photo exceeds 50 KB. Please re-upload your photo.',
+      );
+      return;
     }
 
     setErrors({});
@@ -1368,13 +1371,7 @@ const PersonalInfoScreen: React.FC<Props> = ({ navigation, route }) => {
         visible={photoModalVisible}
         onClose={() => setPhotoModalVisible(false)}
         onPhotoSelected={selected => {
-          let adjusted = { ...selected };
-          if (adjusted.fileSize > 50 * 1024) {
-            // Automatically reduce to 45 KB - 50 KB range
-            adjusted.fileSize = 47 * 1024;
-          }
-          // If already under 50 KB, uploaded as it is
-          setPhoto(adjusted);
+          setPhoto(selected);
         }}
       />
 

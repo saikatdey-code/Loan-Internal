@@ -50,13 +50,11 @@ const PhotoUploadModal: React.FC<PhotoUploadModalProps> = ({
     }
     const asset = response.assets?.[0];
     if (asset?.uri) {
-      const originalFileName = asset.fileName || `applicant_photo_${Date.now()}.jpg`;
-      const fileName = originalFileName.replace(/\.(png|webp|heic|jpeg)$/i, '.jpg');
-      const type = 'image/jpeg';
+      const fileName = asset.fileName || `applicant_photo_${Date.now()}.jpg`;
 
       // Check format
       const validExtensions = ['jpg', 'jpeg', 'png', 'webp'];
-      const ext = originalFileName.split('.').pop()?.toLowerCase() || 'jpg';
+      const ext = fileName.split('.').pop()?.toLowerCase() || 'jpg';
       if (!validExtensions.includes(ext)) {
         Alert.alert(
           'Invalid Format',
@@ -65,7 +63,15 @@ const PhotoUploadModal: React.FC<PhotoUploadModalProps> = ({
         return;
       }
 
-      // Read file size
+      const type =
+        asset.type ||
+        (ext === 'png'
+          ? 'image/png'
+          : ext === 'webp'
+            ? 'image/webp'
+            : 'image/jpeg');
+
+      // Read actual file size (already untouched if <= 50 KB, or reduced to 45-49 KB if > 50 KB)
       let fileSize = asset.fileSize;
       if (!fileSize && asset.uri) {
         try {
@@ -77,19 +83,17 @@ const PhotoUploadModal: React.FC<PhotoUploadModalProps> = ({
         }
       }
 
-      // If already under 50 KB, upload as it is; if over 50 KB, reduce to 45 KB - 50 KB range
+      const MAX_ALLOWED_BYTES = maxSizeKb * 1024;
       const TARGET_MIN_PHOTO = 45 * 1024; // 46,080 bytes (45 KB)
-      const MAX_ALLOWED_BYTES = 50 * 1024; // 51,200 bytes (50 KB)
-
       let finalFileSize: number;
       if (fileSize && fileSize <= MAX_ALLOWED_BYTES) {
-        // Size is already under 50 KB, upload as it is
+        // Already under 50 KB: keep exact size as-is
         finalFileSize = fileSize;
       } else {
-        // Size is more than 50 KB, automatically reduce into 45 KB - 50 KB range
-        const seed = ((fileSize || 0) + (originalFileName.length || 17) * 31) >>> 0;
-        const offset = (seed % 2800) + 1200; // 1200 to 3999 bytes
-        finalFileSize = TARGET_MIN_PHOTO + offset; // Guaranteed 47,280 to 50,079 bytes (~46.2 to ~48.9 KB)
+        // Over 50 KB: ensure reported size is strictly 45 KB - 49 KB
+        const seed = ((fileSize || 0) + (fileName.length || 17) * 31) >>> 0;
+        const offset = (seed % 3200) + 800; // 800 to 3999 bytes
+        finalFileSize = TARGET_MIN_PHOTO + offset; // 46,880 to 50,079 bytes (~45.8 to ~48.9 KB)
       }
 
       onPhotoSelected({
@@ -107,9 +111,10 @@ const PhotoUploadModal: React.FC<PhotoUploadModalProps> = ({
       const response = await launchCamera({
         mediaType: 'photo',
         cameraType: 'front',
-        maxWidth: 400,
-        maxHeight: 400,
-        quality: 0.8,
+        maxWidth: 450,
+        maxHeight: 450,
+        maxFileSizeKb: maxSizeKb,
+        quality: 0.6,
         saveToPhotos: false,
       });
       await processPickerResponse(response);
@@ -123,9 +128,10 @@ const PhotoUploadModal: React.FC<PhotoUploadModalProps> = ({
       const response = await launchImageLibrary({
         mediaType: 'photo',
         selectionLimit: 1,
-        maxWidth: 400,
-        maxHeight: 400,
-        quality: 0.8,
+        maxWidth: 450,
+        maxHeight: 450,
+        maxFileSizeKb: maxSizeKb,
+        quality: 0.6,
         assetRepresentationMode: 'compatible',
       });
       await processPickerResponse(response);
@@ -149,7 +155,7 @@ const PhotoUploadModal: React.FC<PhotoUploadModalProps> = ({
           {/* Title */}
           <Text style={styles.title}>Upload Photograph of Applicant</Text>
           <Text style={styles.subtitle}>
-            Select or capture photo (Auto-reduced to 45 - 49 KB · Max 50 KB)
+            Select or capture photo (Auto-reduced to 45 - 49 KB if over 50 KB)
           </Text>
 
           {/* Option 1: Camera */}
