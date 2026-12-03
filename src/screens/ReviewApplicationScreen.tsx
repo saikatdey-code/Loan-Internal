@@ -734,7 +734,7 @@ const ReviewApplicationScreen: React.FC<Props> = ({ navigation, route }) => {
                 <View style={styles.itemBlock}>
                   <Text style={styles.gridLabel}>Gender</Text>
                   <Text style={styles.gridValue}>
-                    {user?.gender || 'MALE'}
+                    {user?.gender || ''}
                   </Text>
                 </View>
               </View>
@@ -744,21 +744,21 @@ const ReviewApplicationScreen: React.FC<Props> = ({ navigation, route }) => {
                 <View style={styles.itemBlock}>
                   <Text style={styles.gridLabel}>Category</Text>
                   <Text style={styles.gridValue}>
-                    {user?.category || 'General'}
+                    {user?.category || ''}
                   </Text>
                 </View>
                 <View style={styles.itemBlock}>
                   <Text style={styles.gridLabel}>Mobile</Text>
                   <Text style={styles.gridValue}>
                     {user?.phone
-                      ? `${user?.cc || '+91'} ${user.phone}`
-                      : '7557003298'}
+                      ? `${user?.cc || '+'} ${user.phone}`
+                      : ''}
                   </Text>
                 </View>
                 <View style={styles.itemBlock}>
                   <Text style={styles.gridLabel}>Date of Birth</Text>
                   <Text style={styles.gridValue}>
-                    {formatDate(user?.dob || '2000-09-22T00:00:00.000Z')}
+                    {formatDate(user?.dob || '')}
                   </Text>
                 </View>
               </View>
@@ -833,14 +833,14 @@ const ReviewApplicationScreen: React.FC<Props> = ({ navigation, route }) => {
                 <View style={styles.itemBlock}>
                   <Text style={styles.gridLabel}>Village / Locality</Text>
                   <Text style={styles.gridValue}>
-                    {address?.locality || 'Mani Village'}
+                    {address?.locality || ''}
                   </Text>
                 </View>
                 <View style={styles.itemBlock}>
                   <Text style={styles.gridLabel}>District</Text>
                   <Text style={styles.gridValue}>
                     {address?.districtName?.name ||
-                      (address?.district ? `District ${address.district}` : 'Bishnupur')}
+                      (address?.district ? `District ${address.district}` : '')}
                   </Text>
                 </View>
               </View>
@@ -948,7 +948,7 @@ const ReviewApplicationScreen: React.FC<Props> = ({ navigation, route }) => {
                 <View style={styles.itemBlock}>
                   <Text style={styles.gridLabel}>APUNBA Id</Text>
                   <Text style={styles.gridValue}>
-                    {shg?.shgId || '2dew2dew'}
+                    {shg?.shgId || ''}
                   </Text>
                 </View>
               </View>
@@ -1023,7 +1023,7 @@ const ReviewApplicationScreen: React.FC<Props> = ({ navigation, route }) => {
             <View style={styles.itemBlock}>
               <Text style={styles.gridLabel}>Annual Family Income</Text>
               <Text style={styles.gridValue}>
-                {cleanHtml(incomeRange?.name) || 'Rs. 2 lakh to Rs. 3 lakh'}
+                {cleanHtml(incomeRange?.name) || ''}
               </Text>
             </View>
           </View>
@@ -1090,7 +1090,7 @@ const ReviewApplicationScreen: React.FC<Props> = ({ navigation, route }) => {
                 <View style={styles.itemBlock}>
                   <Text style={styles.gridLabel}>Economic Activity</Text>
                   <Text style={styles.gridValue}>
-                    {occupation?.name || 'Bakery Products'}
+                    {occupation?.name || ''}
                   </Text>
                 </View>
               </View>
