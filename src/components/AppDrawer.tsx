@@ -589,7 +589,7 @@ const AppDrawer: React.FC<AppDrawerProps> = ({
 
             {/* Temporary Dev Tool: Delete User (Commented out) */}
 
-            <View style={styles.tempSection}>
+            {/* <View style={styles.tempSection}>
               <View style={styles.tempHeader}>
                 <Text style={styles.tempBadge}>⚠️ DEV / TEMP TOOL</Text>
                 <Text style={styles.tempApiText}>POST api/user/frontend-delete</Text>
@@ -629,7 +629,7 @@ const AppDrawer: React.FC<AppDrawerProps> = ({
                   )}
                 </TouchableOpacity>
               </View>
-            </View>
+            </View> */}
 
 
 
