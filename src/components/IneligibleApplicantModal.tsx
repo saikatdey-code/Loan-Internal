@@ -10,12 +10,12 @@
  * - UIDAI DigiLocker verification badge
  * - Primary "Go Back" action button with arrow icon
  */
+import Modal from './AccountModal';
 import React, {useEffect, useRef} from 'react';
 import {
   View,
   Text,
   StyleSheet,
-  Modal,
   TouchableOpacity,
   Pressable,
   Animated,

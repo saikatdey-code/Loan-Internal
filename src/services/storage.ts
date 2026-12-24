@@ -2,9 +2,11 @@
  * AsyncStorage wrapper with typed getter/setter utility functions.
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import {publishLoginMobile} from '../state/loginIdentity';
 
 // ─── Storage Keys ────────────────────────────────────────────
 const STORAGE_KEYS = {
+  LOGIN_MOBILE: '@wemanipur/login_mobile',
   AUTH_TOKEN: '@wemanipur/auth_token',
   REFRESH_TOKEN: '@wemanipur/refresh_token',
   HAS_COMPLETED_ONBOARDING: '@wemanipur/has_completed_onboarding',
@@ -25,7 +27,13 @@ export const setToken = async (token: string): Promise<void> => {
 
 export const getToken = async (): Promise<string | null> => {
   try {
-    return await AsyncStorage.getItem(STORAGE_KEYS.AUTH_TOKEN);
+    const token = await AsyncStorage.getItem(STORAGE_KEYS.AUTH_TOKEN);
+    // Discard sessions and cached fixtures from the retired offline preview.
+    if (token === 'wemanipur-static-preview') {
+      await clearAll();
+      return null;
+    }
+    return token;
   } catch (error) {
     console.error('[Storage] Failed to get auth token:', error);
     return null;
@@ -34,10 +42,29 @@ export const getToken = async (): Promise<string | null> => {
 
 export const removeToken = async (): Promise<void> => {
   try {
-    await AsyncStorage.removeItem(STORAGE_KEYS.AUTH_TOKEN);
+    publishLoginMobile(null);
+    await Promise.all([STORAGE_KEYS.AUTH_TOKEN, STORAGE_KEYS.LOGIN_MOBILE].map(key => AsyncStorage.removeItem(key)));
   } catch (error) {
     console.error('[Storage] Failed to remove auth token:', error);
   }
+};
+
+// Persist only after successful login; applicant edits must never change this value.
+export const setLoginMobile = async (phone: string): Promise<void> => {
+  const digits = phone.replace(/\D/g, '');
+  const normalized = digits.length === 12 && digits.startsWith('91') ? digits.slice(2) : digits;
+  if (!/^[6-9]\d{9}$/.test(normalized)) {
+    throw new Error('Please enter a valid 10-digit mobile number');
+  }
+  await AsyncStorage.setItem(STORAGE_KEYS.LOGIN_MOBILE, normalized);
+  publishLoginMobile(normalized);
+};
+
+export const restoreLoginMobile = async (): Promise<string | null> => {
+  const phone = await AsyncStorage.getItem(STORAGE_KEYS.LOGIN_MOBILE);
+  const valid = phone && /^[6-9]\d{9}$/.test(phone) ? phone : null;
+  publishLoginMobile(valid);
+  return valid;
 };
 
 // ─── Refresh Token ───────────────────────────────────────────
@@ -175,6 +202,7 @@ export const getStoredAssistanceData = async <T extends object>(): Promise<T | n
 
 // ─── Clear All ───────────────────────────────────────────────
 export const clearAll = async (): Promise<void> => {
+  publishLoginMobile(null);
   try {
     const keys = Object.values(STORAGE_KEYS);
     await Promise.all(keys.map(key => AsyncStorage.removeItem(key)));

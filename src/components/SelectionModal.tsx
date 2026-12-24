@@ -1,12 +1,12 @@
 /**
  * SelectionModal — Bottom sheet style selection modal for Gender and Category.
  */
+import Modal from './AccountModal';
 import React from 'react';
 import {
   View,
   Text,
   StyleSheet,
-  Modal,
   TouchableOpacity,
   Pressable,
   Platform,

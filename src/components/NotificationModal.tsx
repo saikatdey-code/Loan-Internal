@@ -1,9 +1,9 @@
 /**
  * NotificationModal — Full-screen / Sheet Modal for viewing notifications.
  */
+import Modal from './AccountModal';
 import React from 'react';
 import {
-  Modal,
   View,
   Text,
   StyleSheet,

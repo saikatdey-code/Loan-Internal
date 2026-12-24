@@ -3,12 +3,12 @@
  * displayed after capturing a photo with Camera or choosing from Gallery,
  * before confirming upload in PersonalInfoScreen and SHGDetailsScreen.
  */
+import Modal from './AccountModal';
 import React, {useState, useEffect, useRef, useMemo} from 'react';
 import {
   View,
   Text,
   StyleSheet,
-  Modal,
   TouchableOpacity,
   Image,
   Dimensions,

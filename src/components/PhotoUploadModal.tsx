@@ -6,12 +6,12 @@
  * - "Use Verified Sample Photo" (Passport portrait asset)
  * - Auto-reduces photo to 45 - 49 KB (max 50 KB) while preserving high image quality
  */
+import Modal from './AccountModal';
 import React, {useState} from 'react';
 import {
   View,
   Text,
   StyleSheet,
-  Modal,
   TouchableOpacity,
   Pressable,
   Platform,

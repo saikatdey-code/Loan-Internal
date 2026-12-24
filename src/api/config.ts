@@ -5,6 +5,10 @@
 export const API_BASE_URL = 'https://api.wemanipur.com';
 // export const API_BASE_URL = 'https://dev-api.wemanipur.com';
 
+// Shared by the Axios client and direct API fetch fallbacks.
+export const API_HEADERS = {
+  appId: '21276a5b725f7afb57055da4cbb286ce963fbf9a7db88415fbf20eea557b0077',
+} as const;
 
 export const API_ENDPOINTS = {
   APPLICANT_LOGIN: '/api/applicant/login',

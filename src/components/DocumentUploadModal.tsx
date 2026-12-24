@@ -6,12 +6,12 @@
  * - "Use Sample Document" (Sample verified asset)
  * - Auto-reduces document to 190 - 199 KB (max 200 KB) while preserving high image quality
  */
+import Modal from './AccountModal';
 import React, {useState} from 'react';
 import {
   View,
   Text,
   StyleSheet,
-  Modal,
   TouchableOpacity,
   Pressable,
   Alert,

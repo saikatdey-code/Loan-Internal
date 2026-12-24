@@ -50,7 +50,7 @@ const LoginWrapper: React.FC<AuthStackScreenProps<'Login'>> = ({
     <LoginScreen
       initialStep={route.params?.initialStep || 'PHONE'}
       onSuccess={() => {
-        navigation.replace('MainTabs', undefined);
+        navigation.getParent()?.reset({index: 0, routes: [{name: 'MainTabs'}]});
       }}
       onNavigateToApplicationLogin={() => {
         navigation.navigate('ApplicationLogin');
@@ -68,7 +68,7 @@ const ApplicationLoginWrapper: React.FC<
   return (
     <ApplicationLoginScreen
       onSuccess={() => {
-        navigation.replace('MainTabs', undefined);
+        navigation.getParent()?.reset({index: 0, routes: [{name: 'MainTabs'}]});
       }}
       onChooseAnotherMethod={() => {
         if (navigation.canGoBack()) {

@@ -1,5 +1,5 @@
 import apiClient from './client';
-import {API_ENDPOINTS} from './config';
+import {API_ENDPOINTS, API_HEADERS} from './config';
 import {getToken} from '../services/storage';
 
 export interface ApplicantLoginPayload {
@@ -119,7 +119,7 @@ export const sendPhoneOtp = async (
       // Localhost dev server fallback for http://localhost:3000/api/send-phone-otp
       const localResp = await fetch('http://localhost:3000/api/send-phone-otp', {
         method: 'POST',
-        headers: {'Content-Type': 'application/json'},
+        headers: {...API_HEADERS, 'Content-Type': 'application/json'},
         body: JSON.stringify(payload),
       });
       if (localResp.ok) {
@@ -151,7 +151,7 @@ export const verifyOtp = async (
       // Localhost dev server fallback for http://localhost:3000/api/verify-otp
       const localResp = await fetch('http://localhost:3000/api/verify-otp', {
         method: 'POST',
-        headers: {'Content-Type': 'application/json'},
+        headers: {...API_HEADERS, 'Content-Type': 'application/json'},
         body: JSON.stringify(payload),
       });
       if (localResp.ok) {
@@ -226,6 +226,7 @@ export const getAadhaarDetails = async (
       const resp = await fetch(url, {
         method: 'GET',
         headers: {
+          ...API_HEADERS,
           Accept: 'application/json, text/plain, */*',
           Origin: 'https://wemanipur.com',
           Referer: 'https://wemanipur.com/',

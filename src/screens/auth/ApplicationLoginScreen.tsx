@@ -29,7 +29,7 @@ import {Typography} from '../../constants/typography';
 import {Layout} from '../../constants/layout';
 import {applicantLogin, verifyOtp, resendOtp} from '../../api';
 import {encryptAes256Cbc, decryptAes256Cbc} from '../../utils/crypto';
-import {setToken, setUserProfile} from '../../services/storage';
+import {setLoginMobile, setToken, setUserProfile} from '../../services/storage';
 
 export type ApplicationLoginStep = 'APPLICATION_ID' | 'OTP';
 
@@ -230,6 +230,7 @@ const ApplicationLoginScreen: React.FC<ApplicationLoginScreenProps> = ({
         }
         if (userDetails) {
           await setUserProfile(userDetails);
+          await setLoginMobile(userDetails.phone);
         }
 
         toast.success(response.message || 'Account verified successfully');

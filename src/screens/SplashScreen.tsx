@@ -11,8 +11,9 @@ import {
   Easing,
 } from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
-import {getToken} from '../services/storage';
+import {getToken, restoreLoginMobile} from '../services/storage';
 import type {RootStackScreenProps} from '../types/navigation';
+
 
 type Props = RootStackScreenProps<'Splash'>;
 
@@ -130,7 +131,8 @@ const SplashScreen: React.FC<Props> = ({navigation}) => {
         }),
       ]).start(async () => {
         const token = await getToken();
-        if (token && token.trim().length > 0) {
+        const mobile = await restoreLoginMobile();
+        if (token && token.trim().length > 0 && mobile) {
           navigation.replace('MainTabs', undefined);
         } else {
           navigation.replace('Auth', { screen: 'Login' });

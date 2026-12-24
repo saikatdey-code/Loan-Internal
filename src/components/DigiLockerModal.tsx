@@ -1,9 +1,9 @@
+import Modal from './AccountModal';
 import React, {useState, useRef, useEffect} from 'react';
 import {
   View,
   Text,
   StyleSheet,
-  Modal,
   TouchableOpacity,
   ActivityIndicator,
   Alert,

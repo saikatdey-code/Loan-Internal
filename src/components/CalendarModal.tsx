@@ -7,12 +7,12 @@
  * - Disables future dates (Date of Birth cannot be in future)
  * - Formats output into standard DD-MM-YYYY format
  */
+import Modal from './AccountModal';
 import React, {useState, useMemo, useEffect} from 'react';
 import {
   View,
   Text,
   StyleSheet,
-  Modal,
   TouchableOpacity,
   Pressable,
   ScrollView,

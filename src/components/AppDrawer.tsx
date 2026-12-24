@@ -9,12 +9,12 @@
  * - Dev / Temp Tool: Delete User via POST /api/user/frontend-delete with Bearer Auth Token
  * - "Sign Out" button at the bottom
  */
+import Modal from './AccountModal';
 import React, { useEffect, useRef, useState } from 'react';
 import {
   View,
   Text,
   StyleSheet,
-  Modal,
   TouchableOpacity,
   Pressable,
   Dimensions,

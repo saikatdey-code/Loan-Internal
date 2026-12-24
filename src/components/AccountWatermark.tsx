@@ -1,0 +1,85 @@
+import React, { useSyncExternalStore } from 'react';
+import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import {
+  getLoginMobileSnapshot,
+  subscribeLoginMobile,
+} from '../state/loginIdentity';
+
+/** Fixed above content, repeated so a single edge crop does not remove identity. */
+const AccountWatermark: React.FC = () => {
+  const mobile = useSyncExternalStore(
+    subscribeLoginMobile,
+    getLoginMobileSnapshot,
+  );
+  const { width, height } = useWindowDimensions();
+  if (!mobile) {
+    return null;
+  }
+  // Repeat the mobile number in two evenly spaced columns.
+  const columns = 2;
+  const rows = Math.max(1, Math.ceil(height / 145));
+  return (
+    <View
+      testID="account-watermark"
+      pointerEvents="none"
+      accessible={false}
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      style={styles.overlay}
+    >
+      {Array.from({ length: rows * columns }, (_, index) => (
+        <View
+          key={index}
+          style={[
+            styles.tile,
+            {
+              left: ((index % columns) * width) / columns,
+              top: (Math.floor(index / columns) * height) / rows,
+              width: width / columns,
+              height: height / rows,
+            },
+          ]}
+        >
+          <View style={styles.identity}>
+            <Text allowFontScaling={false} style={styles.text}>
+              {mobile}
+            </Text>
+          </View>
+        </View>
+      ))}
+    </View>
+  );
+};
+
+const styles = StyleSheet.create({
+  overlay: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    zIndex: 10000,
+    elevation: 10000,
+    overflow: 'hidden',
+  },
+  tile: {
+    position: 'absolute',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  identity: {
+    alignItems: 'center',
+    transform: [{ rotate: '-28deg' }],
+  },
+  text: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: 'rgba(60, 72, 82, 0.14)',
+    textShadowColor: 'rgba(255, 255, 255, 0.25)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 1,
+    textAlign: 'center',
+  },
+});
+
+export default AccountWatermark;

@@ -13,6 +13,7 @@
  * - "Save & Continue →" action button
  * - Flawless keyboard-aware scrolling & auto-offset so fields stay fully visible
  */
+import Modal from '../components/AccountModal';
 import React, { useState, useRef, useCallback, useEffect } from 'react';
 import {
   View,
@@ -30,7 +31,6 @@ import {
   Pressable,
   Keyboard,
   TouchableWithoutFeedback,
-  Modal,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Path, Circle, Rect } from 'react-native-svg';

@@ -39,9 +39,10 @@ import {
 import { Colors } from '../../constants/colors';
 import { Typography } from '../../constants/typography';
 import { Layout } from '../../constants/layout';
-import { setToken, setUserProfile } from '../../services/storage';
+import { setLoginMobile, setToken, setUserProfile } from '../../services/storage';
 import { applicantLogin, resendOtp, verifyOtp } from '../../api';
 import { encryptAes256Cbc } from '../../utils/crypto';
+
 
 export type LoginStep = 'PHONE' | 'OTP' | 'VERIFYING' | 'SUCCESS';
 
@@ -128,7 +129,7 @@ const LoginScreen: React.FC<LoginScreenProps> = ({
   // ─── Handlers ─────────────────────────────────────────────
   const handleSendOtp = async () => {
     const cleanPhone = phoneNumber.trim().replace(/\D/g, '');
-    if (!cleanPhone || cleanPhone.length < 10) {
+    if (!/^[6-9]\d{9}$/.test(cleanPhone)) {
       const msg = 'Please enter a valid 10-digit mobile number';
       setPhoneError(msg);
       toast.error(msg);
@@ -236,6 +237,8 @@ const LoginScreen: React.FC<LoginScreenProps> = ({
         if (userDetails) {
           await setUserProfile(userDetails);
         }
+
+        await setLoginMobile(cleanPhone);
 
         toast.success(response.message || 'Account verified successfully');
         setStep('SUCCESS');

@@ -8,12 +8,12 @@
  * - Status pill with verification status note
  * - Primary "Go to Dashboard" action button
  */
+import Modal from './AccountModal';
 import React, {useEffect, useRef, useState, useCallback} from 'react';
 import {
   View,
   Text,
   StyleSheet,
-  Modal,
   TouchableOpacity,
   Pressable,
   Animated,

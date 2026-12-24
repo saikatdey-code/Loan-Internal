@@ -9,13 +9,14 @@ import axios, {
 } from 'axios';
 import {getToken, removeToken} from '../services/storage';
 
-import {API_BASE_URL} from './config';
+import {API_BASE_URL, API_HEADERS} from './config';
 
 // ─── Base Configuration ──────────────────────────────────────
 const apiClient: AxiosInstance = axios.create({
   baseURL: API_BASE_URL,
   timeout: 30000,
   headers: {
+    ...API_HEADERS,
     'Content-Type': 'application/json',
     Accept: 'application/json, text/plain, */*',
     Origin: 'https://wemanipur.com',

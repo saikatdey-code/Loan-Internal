@@ -18,6 +18,7 @@
  *   { loanId, declearedName, declearedGuardianName, declaration: true, noObjection: true }
  * - Navigates to Dashboard (MainTabs) on success
  */
+import Modal from '../components/AccountModal';
 import React, { useState, useCallback, useEffect, useRef } from 'react';
 import {
   View,
@@ -33,7 +34,6 @@ import {
   Platform,
   KeyboardAvoidingView,
   Pressable,
-  Modal,
   Dimensions,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';

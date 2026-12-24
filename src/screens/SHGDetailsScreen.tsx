@@ -10,6 +10,7 @@
  * - SHG Bank Passbook Copy upload (required, <= 200 KB)
  * - Multi-part form submission to POST /api/loan/shg
  */
+import Modal from '../components/AccountModal';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import {
   View,
@@ -27,7 +28,6 @@ import {
   Image,
   Keyboard,
   TouchableWithoutFeedback,
-  Modal,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Path, Circle, Rect } from 'react-native-svg';

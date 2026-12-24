@@ -95,3 +95,11 @@ To learn more about React Native, take a look at the following resources:
 - [Learn the Basics](https://reactnative.dev/docs/getting-started) - a **guided tour** of the React Native **basics**.
 - [Blog](https://reactnative.dev/blog) - read the latest official React Native **Blog** posts.
 - [`@facebook/react-native`](https://github.com/facebook/react-native) - the Open Source; GitHub **repository** for React Native.
+
+## Account watermark
+
+The app uses the configured backend in `src/api/config.ts`, including OTP login and application data. Saved offline preview sessions are cleared on startup and require a fresh login.
+
+The verified login mobile number appears as a repeated diagonal watermark in two columns above screens and app modals. It allows touches through, survives restart, and clears on logout. Applicant/contact edits do not change the watermark number.
+
+Feature checks: `npm test -- --runInBand --watchman=false accountWatermark login` and `npx tsc --noEmit`.

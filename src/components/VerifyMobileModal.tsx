@@ -4,9 +4,9 @@
  * 1. POST http://localhost:3000/api/send-phone-otp { "phone": "..." }
  * 2. POST http://localhost:3000/api/verify-otp { "data": "<AES-256-CBC encrypted payload>" }
  */
+import Modal from './AccountModal';
 import React, {useState, useEffect, useCallback, useRef} from 'react';
 import {
-  Modal,
   View,
   Text,
   StyleSheet,
