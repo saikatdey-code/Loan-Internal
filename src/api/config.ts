@@ -3,6 +3,8 @@
  */
 
 export const API_BASE_URL = 'https://api.wemanipur.com';
+// export const API_BASE_URL = 'https://dev-api.wemanipur.com';
+
 
 export const API_ENDPOINTS = {
   APPLICANT_LOGIN: '/api/applicant/login',

@@ -142,8 +142,9 @@ const PersonalInfoScreen: React.FC<Props> = ({ navigation, route }) => {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Form States
-  const [fullName, setFullName] = useState('Chanu Devi');
-  const [dob, setDob] = useState('15-08-1996');
+  const [fullName, setFullName] = useState('');
+  const [hasPrefilledName, setHasPrefilledName] = useState(false);
+  const [dob, setDob] = useState('');
 
   // Age calculation and under-18 restriction
   const applicantAge = calculateAge(dob);
@@ -190,9 +191,9 @@ const PersonalInfoScreen: React.FC<Props> = ({ navigation, route }) => {
   // Input Focus States for UI highlighting
   const [focusedField, setFocusedField] = useState<string | null>(null);
 
+  // Names supplied by existing user details are read-only.
+  const isNameEditable = !hasPrefilledName;
   // Field Edit Permissions (if rejected, only allow fields in fieldList)
-  const isNameEditable = isFieldEditable('name', fieldList, loanStatus);
-  const isDobEditable = isFieldEditable('dob', fieldList, loanStatus);
   const isCategoryEditable = isFieldEditable('category', fieldList, loanStatus);
   const isPhoneEditable = isFieldEditable('phone', fieldList, loanStatus);
   const isAadhaarEditable = isFieldEditable('aadhaarNo', fieldList, loanStatus);
@@ -271,8 +272,9 @@ const PersonalInfoScreen: React.FC<Props> = ({ navigation, route }) => {
     if (!userDetails) {
       return;
     }
-    if (userDetails.name) {
+    if (typeof userDetails.name === 'string' && userDetails.name.trim()) {
       setFullName(userDetails.name);
+      setHasPrefilledName(true);
     }
     if (userDetails.dob) {
       const cleanDob = userDetails.dob.split('T')[0];
@@ -751,10 +753,15 @@ const PersonalInfoScreen: React.FC<Props> = ({ navigation, route }) => {
                     styles.inputWrapper,
                     focusedField === 'dob' && styles.inputWrapperFocused,
                     Boolean(errors.dob || isUnder18) && styles.inputWrapperError,
-                    !isDobEditable && styles.inputWrapperDisabled,
+                    isSubmitting && styles.inputWrapperDisabled,
                   ]}
-                  disabled={!isDobEditable || isSubmitting}
-                  onPress={() => isDobEditable && setCalendarVisible(true)}
+                  disabled={isSubmitting}
+                  onPress={() => {
+                    Keyboard.dismiss();
+                    setCalendarVisible(true);
+                  }}
+                  accessibilityRole="button"
+                  accessibilityLabel="Edit date of birth"
                   activeOpacity={0.85}>
                   <View style={styles.fieldIcon}>
                     <Svg width={18} height={18} viewBox="0 0 24 24" fill="none">
