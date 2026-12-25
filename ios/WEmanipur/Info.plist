@@ -7,7 +7,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleDisplayName</key>
-	<string>abcd</string>
+	<string>AConnect</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -34,11 +34,11 @@
 		<true/>
 	</dict>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>abcd requires location access to help verify residency for scheme eligibility.</string>
+	<string>AConnect requires location access to help verify residency for scheme eligibility.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>abcd needs access to your camera to capture applicant photograph.</string>
+	<string>AConnect needs access to your camera to capture applicant photograph.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>abcd needs access to your photo library to select applicant photograph.</string>
+	<string>AConnect needs access to your photo library to select applicant photograph.</string>
 	<key>RCTNewArchEnabled</key>
 	<true/>
 	<key>UILaunchStoryboardName</key>

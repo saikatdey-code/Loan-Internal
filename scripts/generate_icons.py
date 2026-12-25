@@ -1,10 +1,12 @@
 import os
+from pathlib import Path
 from PIL import Image, ImageDraw
 
-SOURCE_IMAGE_PATH = '/Users/technoexponent_m4/.gemini/antigravity-ide/brain/75d29d2f-aa9e-4762-b6f9-205c28e98000/hello_icon_fullbleed_1792737563267.jpg'
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+SOURCE_IMAGE_PATH = PROJECT_ROOT / 'src/assets/images/aconnect_app_icon.png'
 
-IOS_DIR = 'ios/WEmanipur/Images.xcassets/AppIcon.appiconset'
-ANDROID_RES_DIR = 'android/app/src/main/res'
+IOS_DIR = PROJECT_ROOT / 'ios/WEmanipur/Images.xcassets/AppIcon.appiconset'
+ANDROID_RES_DIR = PROJECT_ROOT / 'android/app/src/main/res'
 
 IOS_SIZES = {
     'Icon-App-20x20@1x.png': (20, 20),
