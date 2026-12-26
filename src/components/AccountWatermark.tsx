@@ -24,9 +24,9 @@ const AccountWatermark: React.FC = () => {
   if (!mobile || suppressed) {
     return null;
   }
-  // Repeat the mobile number in two evenly spaced columns.
+  // Repeat the mobile number in two columns, with a row roughly every 90 points.
   const columns = 2;
-  const rows = Math.max(1, Math.ceil(height / 145));
+  const rows = Math.max(1, Math.ceil(height / 90));
   return (
     <View
       testID="account-watermark"
@@ -81,10 +81,10 @@ const styles = StyleSheet.create({
     transform: [{ rotate: '-28deg' }],
   },
   text: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: 'rgba(60, 72, 82, 0.14)',
-    textShadowColor: 'rgba(255, 255, 255, 0.25)',
+    fontSize: 18,
+    fontWeight: '700',
+    color: 'rgba(60, 72, 82, 0.24)',
+    textShadowColor: 'rgba(255, 255, 255, 0.45)',
     textShadowOffset: { width: 0, height: 1 },
     textShadowRadius: 1,
     textAlign: 'center',

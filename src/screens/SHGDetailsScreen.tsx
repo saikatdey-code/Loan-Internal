@@ -4,7 +4,7 @@
  *
  * Implements:
  * - Name of SHG (required)
- * - SHG ID Number (required)
+ * - SHG ID Number (optional)
  * - Date of Formation of SHG (required, calendar picker)
  * - SHG Certificate / Membership Proof upload (required, <= 200 KB)
  * - SHG Bank Passbook Copy upload (required, <= 200 KB)
@@ -406,10 +406,6 @@ const SHGDetailsScreen: React.FC<Props> = ({ navigation, route }) => {
       newErrors.shgName = 'APUNBA is required';
     }
 
-    if (!shgId.trim()) {
-      newErrors.shgId = 'APUNBA Id is required';
-    }
-
     if (!dateOfFormation.trim()) {
       newErrors.dateOfFormation = 'D-F is required';
     }
@@ -736,11 +732,11 @@ const SHGDetailsScreen: React.FC<Props> = ({ navigation, route }) => {
               </View>
 
               {/* ══════════════════════════════════════════════════════
-              FIELD 2: SHG ID NUMBER *
+              FIELD 2: SHG ID NUMBER (OPTIONAL)
              ══════════════════════════════════════════════════════ */}
               <View style={styles.fieldGroup}>
                 <Text style={styles.fieldLabel}>
-                  Id <Text style={styles.redAsterisk}>*</Text>
+                  Id
                 </Text>
                 <Pressable
                   ref={shgIdWrapperRef}
