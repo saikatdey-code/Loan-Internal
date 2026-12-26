@@ -1,6 +1,7 @@
 /**
  * SelectionModal — Bottom sheet style selection modal for Gender and Category.
  */
+import { Colors } from '../constants/colors';
 import Modal from './AccountModal';
 import React from 'react';
 import {
@@ -54,7 +55,7 @@ const SelectionModal: React.FC<SelectionModalProps> = ({
 
           {isLoading ? (
             <View style={styles.loadingContainer}>
-              <ActivityIndicator size="large" color="#00875A" />
+              <ActivityIndicator size="large" color={Colors.primary} />
               <Text style={styles.loadingText}>Loading...</Text>
             </View>
           ) : (
@@ -173,8 +174,8 @@ const styles = StyleSheet.create({
     borderColor: '#F1F5F9',
   },
   optionItemSelected: {
-    backgroundColor: '#F0FDF4',
-    borderColor: '#86EFAC',
+    backgroundColor: Colors.primaryTint,
+    borderColor: Colors.primaryMuted,
   },
   labelContainer: {
     flex: 1,
@@ -185,7 +186,7 @@ const styles = StyleSheet.create({
     color: '#1E293B',
   },
   optionLabelSelected: {
-    color: '#00875A',
+    color: Colors.primary,
     fontWeight: '700',
   },
   optionSublabel: {
@@ -204,8 +205,8 @@ const styles = StyleSheet.create({
     marginLeft: 12,
   },
   radioCircleSelected: {
-    borderColor: '#00875A',
-    backgroundColor: '#00875A',
+    borderColor: Colors.primary,
+    backgroundColor: Colors.primary,
   },
   cancelBtn: {
     height: 48,

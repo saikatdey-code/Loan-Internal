@@ -12,6 +12,7 @@
  * - API call: POST /api/loan/address-details with payload:
  *     { district, locality, panchayat, loanId }
  */
+import { Colors } from '../constants/colors';
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import {
   View,
@@ -41,7 +42,7 @@ import {
   getStoredLoanDetails,
   setStoredLoanDetails,
 } from '../services/storage';
-import { submitAddressDetails, SubmitAddressPayload, getLoanDetailsAuth, getLoanList, getDistricts } from '../api/loan';
+import { submitAddressDetails, SubmitAddressPayload, getLoanDetailsAuth, getDistricts } from '../api/loan';
 import { checkInternetConnection, showNoInternetAlert } from '../utils';
 
 type Props = RootStackScreenProps<'AddressDetails'>;
@@ -273,7 +274,7 @@ const AddressScreen: React.FC<Props> = ({ navigation, route }) => {
           applyAddressData(storedDetails);
         }
 
-        // Resolve activeId with fallback to getLoanList()
+        // Resolve only the application selected in this flow
         let activeId = paramLoanId;
         if (isInvalidId(activeId)) {
           if (!isInvalidId(storedLoanId)) {
@@ -285,23 +286,10 @@ const AddressScreen: React.FC<Props> = ({ navigation, route }) => {
             activeId = storedDetails.id;
           }
         }
-        if (isInvalidId(activeId)) {
-          try {
-            const listRes = await getLoanList();
-            if (listRes?.success && listRes.data?.rows?.length > 0) {
-              activeId = listRes.data.rows[0].id;
-              await setLoanId(activeId);
-            }
-          } catch (listErr) {
-            console.warn('[AddressScreen] Failed to fetch loan list:', listErr);
-          }
-        }
 
-        if (isInvalidId(activeId)) {
-          activeId = '1b268acc-508c-4fca-94ca-a3cd4d23fc47';
+        if (activeId && !isInvalidId(activeId)) {
+          setLoanId(activeId);
         }
-
-        setLoanId(activeId || '1b268acc-508c-4fca-94ca-a3cd4d23fc47');
 
         // 2. Fetch fresh details from API if we have a valid loan ID
         if (activeId && !isInvalidId(activeId)) {
@@ -380,8 +368,11 @@ const AddressScreen: React.FC<Props> = ({ navigation, route }) => {
       const activeLoanId =
         loanId ||
         route.params?.loanId ||
-        (await getLoanId()) ||
-        '1b268acc-508c-4fca-94ca-a3cd4d23fc47';
+        (await getLoanId());
+      if (!activeLoanId) {
+        toast.error('Application not found. Please start again from Home.');
+        return;
+      }
 
       const payload: SubmitAddressPayload = {
         district: String(districtId),
@@ -474,7 +465,7 @@ const AddressScreen: React.FC<Props> = ({ navigation, route }) => {
             <Svg width={18} height={18} viewBox="0 0 24 24" fill="none">
               <Path
                 d="M19 12H5M5 12L12 19M5 12L12 5"
-                stroke="#00875A"
+                stroke={Colors.primary}
                 strokeWidth={2.2}
                 strokeLinecap="round"
                 strokeLinejoin="round"
@@ -498,7 +489,7 @@ const AddressScreen: React.FC<Props> = ({ navigation, route }) => {
             <Svg width={16} height={16} viewBox="0 0 24 24" fill="none">
               <Path
                 d="M5 12H19M19 12L12 5M19 12L12 19"
-                stroke="#00875A"
+                stroke={Colors.primary}
                 strokeWidth={2.2}
                 strokeLinecap="round"
                 strokeLinejoin="round"
@@ -534,12 +525,12 @@ const AddressScreen: React.FC<Props> = ({ navigation, route }) => {
                   <Svg width={22} height={22} viewBox="0 0 24 24" fill="none">
                     <Path
                       d="M12 21C16 16.5 19 13.5 19 9.5C19 5.35786 15.866 2 12 2C8.13401 2 5 5.35786 5 9.5C5 13.5 8 16.5 12 21Z"
-                      stroke="#00875A"
+                      stroke={Colors.primary}
                       strokeWidth={2}
                       strokeLinecap="round"
                       strokeLinejoin="round"
                     />
-                    <Circle cx="12" cy="9" r="3" stroke="#00875A" strokeWidth={2} />
+                    <Circle cx="12" cy="9" r="3" stroke={Colors.primary} strokeWidth={2} />
                   </Svg>
                 </View>
                 <View style={styles.bannerTextWrapper}>
@@ -751,7 +742,7 @@ const AddressScreen: React.FC<Props> = ({ navigation, route }) => {
                   <Svg width={18} height={18} viewBox="0 0 24 24" fill="none">
                     <Path
                       d="M19 12H5M5 12L12 19M5 12L12 5"
-                      stroke="#00875A"
+                      stroke={Colors.primary}
                       strokeWidth={2.2}
                       strokeLinecap="round"
                       strokeLinejoin="round"
@@ -846,7 +837,7 @@ const styles = StyleSheet.create({
   backText: {
     fontSize: 14.5,
     fontWeight: '600',
-    color: '#00875A',
+    color: Colors.primary,
   },
   centerLogo: {
     alignItems: 'center',
@@ -864,7 +855,7 @@ const styles = StyleSheet.create({
   skipText: {
     fontSize: 14.5,
     fontWeight: '600',
-    color: '#00875A',
+    color: Colors.primary,
   },
   headerSpacer: {
     minWidth: 70,
@@ -885,7 +876,7 @@ const styles = StyleSheet.create({
   bannerCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#EFF8F3',
+    backgroundColor: Colors.primaryTint,
     borderRadius: 14,
     padding: 14,
     marginBottom: 16,
@@ -894,7 +885,7 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: '#D1FAE5',
+    backgroundColor: Colors.primarySoft,
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: 12,
@@ -923,12 +914,12 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 14.5,
     fontWeight: '700',
-    color: '#00875A',
+    color: Colors.primary,
   },
   sectionLine: {
     flex: 1,
     height: 1,
-    backgroundColor: '#B6E3CB',
+    backgroundColor: Colors.primaryBorder,
     marginLeft: 10,
   },
 
@@ -957,9 +948,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
   },
   inputWrapperFocused: {
-    borderColor: '#00875A',
+    borderColor: Colors.primary,
     backgroundColor: '#FAFCFA',
-    shadowColor: '#00875A',
+    shadowColor: Colors.primary,
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.1,
     shadowRadius: 3,
@@ -1058,7 +1049,7 @@ const styles = StyleSheet.create({
     height: 48,
     borderRadius: 10,
     borderWidth: 1.5,
-    borderColor: '#00875A',
+    borderColor: Colors.primary,
     backgroundColor: '#FFFFFF',
     flexDirection: 'row',
     alignItems: 'center',
@@ -1068,18 +1059,18 @@ const styles = StyleSheet.create({
   secondaryButtonText: {
     fontSize: 15,
     fontWeight: '700',
-    color: '#00875A',
+    color: Colors.primary,
   },
   primaryButton: {
     flex: 1,
     height: 48,
     borderRadius: 10,
-    backgroundColor: '#00875A',
+    backgroundColor: Colors.primary,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    shadowColor: '#00875A',
+    shadowColor: Colors.primary,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.2,
     shadowRadius: 4,

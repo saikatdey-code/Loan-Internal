@@ -1,5 +1,5 @@
 import {Alert} from 'react-native';
-import {API_BASE_URL, API_HEADERS} from '../api/config';
+import {API_BASE_URL} from '../api/config';
 
 /**
  * Checks whether the mobile device has an active internet connection.
@@ -26,7 +26,6 @@ export const checkInternetConnection = async (): Promise<boolean> => {
       const fallbackTimer = setTimeout(() => fallbackCtrl.abort(), 1500);
       const res2 = await fetch(`${API_BASE_URL}?t=${Date.now()}`, {
         method: 'HEAD',
-        headers: {...API_HEADERS},
         signal: fallbackCtrl.signal,
       });
       clearTimeout(fallbackTimer);

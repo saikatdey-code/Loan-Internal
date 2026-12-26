@@ -3,6 +3,7 @@
  * Features centered header logo, top-right skip button, hero typography,
  * edge-to-edge illustration, and curved bottom sheet with pagination dots and CTAs.
  */
+import { Colors } from '../constants/colors';
 import React, { useRef, useState, useCallback, useEffect } from 'react';
 import {
   View,
@@ -75,12 +76,12 @@ const OnboardingScreen: React.FC<Props> = ({ navigation }) => {
 
   const handleSkip = useCallback(async () => {
     await setHasCompletedOnboarding(true);
-    navigation.navigate('Auth', { screen: 'LoginMethod' });
+    navigation.navigate('Auth', { screen: 'Login' });
   }, [navigation]);
 
   const handleLogin = useCallback(async () => {
     await setHasCompletedOnboarding(true);
-    navigation.navigate('Auth', { screen: 'LoginMethod' });
+    navigation.navigate('Auth', { screen: 'Login' });
   }, [navigation]);
 
   const handleDotPress = useCallback((index: number) => {
@@ -203,7 +204,7 @@ const OnboardingScreen: React.FC<Props> = ({ navigation }) => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F7FAF8',
+    backgroundColor: Colors.background,
   },
   // Header
   header: {
@@ -224,12 +225,12 @@ const styles = StyleSheet.create({
   skipText: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#00875A',
+    color: Colors.primary,
   },
   skipChevron: {
     fontSize: 18,
     fontWeight: '700',
-    color: '#00875A',
+    color: Colors.primary,
     lineHeight: 18,
   },
   // Carousel & Slide
@@ -262,7 +263,7 @@ const styles = StyleSheet.create({
   titleSecondary: {
     fontSize: 27,
     fontWeight: '700',
-    color: '#00875A',
+    color: Colors.primary,
     textAlign: 'center',
     lineHeight: 34,
     letterSpacing: -0.3,
@@ -312,9 +313,9 @@ const styles = StyleSheet.create({
   ctaButton: {
     height: 50,
     borderRadius: 14,
-    backgroundColor: '#00875A',
+    backgroundColor: Colors.primary,
     marginBottom: 12,
-    shadowColor: '#00875A',
+    shadowColor: Colors.primary,
     shadowOffset: { width: 0, height: 3 },
     shadowOpacity: 0.2,
     shadowRadius: 6,
@@ -337,12 +338,12 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     backgroundColor: '#FFFFFF',
     borderWidth: 1.5,
-    borderColor: '#00875A',
+    borderColor: Colors.primary,
   },
   loginButtonText: {
     fontSize: 15,
     fontWeight: '600',
-    color: '#00875A',
+    color: Colors.primary,
   },
 });
 

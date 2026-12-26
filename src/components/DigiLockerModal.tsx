@@ -149,15 +149,15 @@ export const DigiLockerModal: React.FC<DigiLockerModalProps> = ({
                 <Svg width={14} height={14} viewBox="0 0 24 24" fill="none">
                   <Path
                     d="M12 22S4 18 4 12V5L12 2L20 5V12C20 18 12 22 12 22Z"
-                    fill="#ECFDF5"
-                    stroke="#10B981"
+                    fill={Colors.primaryTint}
+                    stroke={Colors.primaryMedium}
                     strokeWidth={2}
                     strokeLinecap="round"
                     strokeLinejoin="round"
                   />
                   <Path
                     d="M9 12L11 14L15 10"
-                    stroke="#10B981"
+                    stroke={Colors.primaryMedium}
                     strokeWidth={2}
                     strokeLinecap="round"
                     strokeLinejoin="round"
@@ -250,15 +250,15 @@ export const DigiLockerModal: React.FC<DigiLockerModalProps> = ({
                 <Svg width={40} height={40} viewBox="0 0 24 24" fill="none">
                   <Path
                     d="M12 22S4 18 4 12V5L12 2L20 5V12C20 18 12 22 12 22Z"
-                    fill="#ECFDF5"
-                    stroke="#10B981"
+                    fill={Colors.primaryTint}
+                    stroke={Colors.primaryMedium}
                     strokeWidth={2}
                     strokeLinecap="round"
                     strokeLinejoin="round"
                   />
                   <Path
                     d="M9 12L11 14L15 10"
-                    stroke="#10B981"
+                    stroke={Colors.primaryMedium}
                     strokeWidth={2}
                     strokeLinecap="round"
                     strokeLinejoin="round"
@@ -450,7 +450,7 @@ const styles = StyleSheet.create({
     width: 72,
     height: 72,
     borderRadius: 36,
-    backgroundColor: '#ECFDF5',
+    backgroundColor: Colors.primaryTint,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 16,
@@ -473,15 +473,15 @@ const styles = StyleSheet.create({
     width: '100%',
     height: 50,
     borderRadius: Layout.borderRadius.lg,
-    backgroundColor: '#F0FDF4',
+    backgroundColor: Colors.primaryTint,
     borderWidth: 1.5,
-    borderColor: '#10B981',
+    borderColor: Colors.primaryMedium,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 12,
   },
   primaryActionText: {
-    color: '#047857',
+    color: Colors.primaryDark,
     fontSize: 15,
     fontWeight: '700',
   },

@@ -1,6 +1,7 @@
 /**
  * NotificationScreen — Dedicated screen for viewing notifications.
  */
+import { Colors } from '../constants/colors';
 import React from 'react';
 import {View, Text, StyleSheet, TouchableOpacity, StatusBar} from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
@@ -28,7 +29,7 @@ const NotificationScreen: React.FC<Props> = ({navigation}) => {
           <Svg width={18} height={18} viewBox="0 0 24 24" fill="none">
             <Path
               d="M19 12H5M5 12L12 19M5 12L12 5"
-              stroke="#00875A"
+              stroke={Colors.primary}
               strokeWidth={2.2}
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -89,7 +90,7 @@ const styles = StyleSheet.create({
   backText: {
     fontSize: 14.5,
     fontWeight: '600',
-    color: '#00875A',
+    color: Colors.primary,
   },
   centerLogo: {
     alignItems: 'center',

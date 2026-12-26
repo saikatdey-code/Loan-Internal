@@ -1,6 +1,7 @@
 /**
  * HelpScreen — Help and support screen for WEmanipur.
  */
+import { Colors } from '../constants/colors';
 import React, {useState, useEffect} from 'react';
 import {
   View,
@@ -113,7 +114,7 @@ const HelpScreen: React.FC = () => {
               <Svg width={20} height={20} viewBox="0 0 24 24" fill="none">
                 <Path
                   d="M3 18V12C3 7.02944 7.02944 3 12 3C16.9706 3 21 7.02944 21 12V18"
-                  stroke="#00875A"
+                  stroke={Colors.accent}
                   strokeWidth={2}
                   strokeLinecap="round"
                 />
@@ -123,8 +124,8 @@ const HelpScreen: React.FC = () => {
                   width="4"
                   height="7"
                   rx="2"
-                  fill="#D1FAE5"
-                  stroke="#00875A"
+                  fill={Colors.accentLight}
+                  stroke={Colors.accent}
                   strokeWidth={1.5}
                 />
                 <Rect
@@ -133,8 +134,8 @@ const HelpScreen: React.FC = () => {
                   width="4"
                   height="7"
                   rx="2"
-                  fill="#D1FAE5"
-                  stroke="#00875A"
+                  fill={Colors.accentLight}
+                  stroke={Colors.accent}
                   strokeWidth={1.5}
                 />
               </Svg>
@@ -199,7 +200,7 @@ const styles = StyleSheet.create({
   },
   badgeRow: {
     alignSelf: 'flex-start',
-    backgroundColor: '#DCFCE7',
+    backgroundColor: Colors.accentLight,
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 12,
@@ -208,7 +209,7 @@ const styles = StyleSheet.create({
   badgeText: {
     fontSize: 10,
     fontWeight: '700',
-    color: '#00875A',
+    color: Colors.accent,
     letterSpacing: 0.8,
   },
   screenTitle: {
@@ -244,7 +245,7 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: '#EFF8F3',
+    backgroundColor: Colors.accentLight,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -272,7 +273,7 @@ const styles = StyleSheet.create({
   contactVal: {
     fontSize: 13,
     fontWeight: '600',
-    color: '#00875A',
+    color: Colors.accent,
   },
   sectionHeader: {
     fontSize: 16,

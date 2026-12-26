@@ -9,14 +9,13 @@ import axios, {
 } from 'axios';
 import {getToken, removeToken} from '../services/storage';
 
-import {API_BASE_URL, API_HEADERS} from './config';
+import {API_BASE_URL, API_ENDPOINTS} from './config';
 
 // ─── Base Configuration ──────────────────────────────────────
 const apiClient: AxiosInstance = axios.create({
   baseURL: API_BASE_URL,
   timeout: 30000,
   headers: {
-    ...API_HEADERS,
     'Content-Type': 'application/json',
     Accept: 'application/json, text/plain, */*',
     Origin: 'https://wemanipur.com',
@@ -52,7 +51,19 @@ apiClient.interceptors.response.use(
   async (error: AxiosError) => {
     const status = error.response?.status;
 
-    if (status === 401) {
+    // Invalid login/OTP credentials do not invalidate the operator's session.
+    const credentialEndpoints: readonly string[] = [
+      API_ENDPOINTS.ADMIN_LOGIN,
+      API_ENDPOINTS.SEND_PHONE_OTP,
+      API_ENDPOINTS.RESEND_OTP,
+      API_ENDPOINTS.VERIFY_OTP,
+      API_ENDPOINTS.VERIFY_LOAN_OTP,
+    ];
+    const isCredentialRequest = credentialEndpoints.includes(
+      error.config?.url?.split('?')[0] || '',
+    );
+
+    if (status === 401 && !isCredentialRequest) {
       // Token expired or invalid — clear stored token
       console.warn('[API] Unauthorized (401) — clearing auth token.');
       await removeToken();

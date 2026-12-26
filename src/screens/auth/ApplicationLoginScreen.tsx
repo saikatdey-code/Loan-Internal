@@ -650,7 +650,7 @@ const styles = StyleSheet.create({
     width: 68,
     height: 68,
     borderRadius: 34,
-    backgroundColor: '#E8F8F0',
+    backgroundColor: Colors.primaryLight,
     alignSelf: 'center',
     alignItems: 'center',
     justifyContent: 'center',
@@ -704,7 +704,7 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   noticeCard: {
-    backgroundColor: '#EBF7EE',
+    backgroundColor: Colors.primaryLight,
     borderRadius: Layout.borderRadius.md,
     padding: 14,
     flexDirection: 'row',
@@ -716,7 +716,7 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: Typography.fontSize.xs,
     fontWeight: Typography.fontWeight.medium,
-    color: '#065F46',
+    color: Colors.primaryDark,
     lineHeight: 18,
   },
   primaryButton: {

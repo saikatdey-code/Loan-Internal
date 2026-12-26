@@ -194,7 +194,7 @@ const styles = StyleSheet.create({
     width: 68,
     height: 68,
     borderRadius: 34,
-    backgroundColor: '#E8F8F0',
+    backgroundColor: Colors.primaryLight,
     alignSelf: 'center',
     alignItems: 'center',
     justifyContent: 'center',
@@ -267,7 +267,7 @@ const styles = StyleSheet.create({
     marginHorizontal: 12,
   },
   mobileIconCircle: {
-    backgroundColor: '#E6F7F0',
+    backgroundColor: Colors.primaryLight,
   },
   applicationIconCircle: {
     backgroundColor: '#E8F2FF',

@@ -13,6 +13,7 @@
  * - "Save & Continue →" action button
  * - Flawless keyboard-aware scrolling & auto-offset so fields stay fully visible
  */
+import { Colors } from '../constants/colors';
 import Modal from '../components/AccountModal';
 import React, { useState, useRef, useCallback, useEffect } from 'react';
 import {
@@ -39,10 +40,10 @@ import { Logo, useToast, VerifyMobileModal, WatermarkBackground } from '../compo
 import CalendarModal from '../components/CalendarModal';
 import SelectionModal from '../components/SelectionModal';
 import PhotoUploadModal, { SelectedPhoto } from '../components/PhotoUploadModal';
-import { getLoanDetailsUnauth, updatePersonalDetailsUnauth } from '../api';
+import { getLoanDetailsUnauth, updatePersonalDetails } from '../api';
 import {
   getLoanId,
-  setToken,
+  setApplicantToken,
   setStoredLoanDetails,
   getStoredLoanDetails,
   getUserProfile,
@@ -156,7 +157,8 @@ const PersonalInfoScreen: React.FC<Props> = ({ navigation, route }) => {
       routes: [{ name: 'Auth' }],
     });
   }, [navigation]);
-  const [gender, setGender] = useState('Female');
+  const [email, setEmail] = useState('');
+  const hasEditedEmailRef = useRef(false);
   const [category, setCategory] = useState('');
   const [mobileNumber, setMobileNumber] = useState(
     route.params?.verifiedPhone || '',
@@ -180,6 +182,7 @@ const PersonalInfoScreen: React.FC<Props> = ({ navigation, route }) => {
 
   // Photo
   const [photo, setPhoto] = useState<SelectedPhoto | null>(null);
+  const existingPhotoRef = useRef<string | null>(null);
 
   // Modal Visibility States
   const [calendarVisible, setCalendarVisible] = useState(false);
@@ -196,8 +199,10 @@ const PersonalInfoScreen: React.FC<Props> = ({ navigation, route }) => {
   // Field Edit Permissions (if rejected, only allow fields in fieldList)
   const isCategoryEditable = isFieldEditable('category', fieldList, loanStatus);
   const isPhoneEditable = isFieldEditable('phone', fieldList, loanStatus);
+  // Operators enter email during application creation; corrections retain field permissions.
+  const isEmailEditable = !route.params?.isEdit || isFieldEditable('email', fieldList, loanStatus);
   const isAadhaarEditable = isFieldEditable('aadhaarNo', fieldList, loanStatus);
-  const isPhotoEditable = isFieldEditable('photo', fieldList, loanStatus);
+  const isPhotoEditable = !route.params?.isEdit || isFieldEditable('photo', fieldList, loanStatus);
 
   // In correction mode, unlock mobile/aadhaar if their permissions are granted
   const parsedFieldList = parseFieldList(fieldList);
@@ -213,6 +218,8 @@ const PersonalInfoScreen: React.FC<Props> = ({ navigation, route }) => {
   const fullNameWrapperRef = useRef<ViewInstance | null>(null);
   const mobileRef = useRef<TextInputInstance | null>(null);
   const mobileWrapperRef = useRef<ViewInstance | null>(null);
+  const emailWrapperRef = useRef<ViewInstance | null>(null);
+  const emailRef = useRef<TextInputInstance | null>(null);
   const aadhaar1Ref = useRef<TextInputInstance | null>(null);
   const aadhaar2Ref = useRef<TextInputInstance | null>(null);
   const aadhaar3Ref = useRef<TextInputInstance | null>(null);
@@ -285,15 +292,8 @@ const PersonalInfoScreen: React.FC<Props> = ({ navigation, route }) => {
         setDob(userDetails.dob);
       }
     }
-    if (userDetails.gender) {
-      const gUpper = userDetails.gender.toUpperCase();
-      if (gUpper === 'MALE') {
-        setGender('Male');
-      } else if (gUpper === 'FEMALE') {
-        setGender('Female');
-      } else {
-        setGender(userDetails.gender);
-      }
+    if (!hasEditedEmailRef.current && typeof userDetails.email === 'string') {
+      setEmail(userDetails.email);
     }
     // Category is not auto-filled as per requirements
     if (userDetails.phone) {
@@ -318,6 +318,11 @@ const PersonalInfoScreen: React.FC<Props> = ({ navigation, route }) => {
         setAadhaarBox2('XXXX');
         setAadhaarBox3(clean.slice(-4));
       }
+    }
+    // Retain an existing upload for corrections without auto-filling a new photo.
+    if ('photo' in userDetails) {
+      existingPhotoRef.current = typeof userDetails.photo === 'string' && userDetails.photo.trim()
+        ? userDetails.photo : null;
     }
     // Photograph of applicant should not be auto-filled
   }, []);
@@ -472,11 +477,20 @@ const PersonalInfoScreen: React.FC<Props> = ({ navigation, route }) => {
       newErrors.mobileNumber = 'Enter 10-digit mobile number';
     }
 
+    if (email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      newErrors.email = 'Enter a valid email address';
+    }
+
+    const hasExistingPhoto = Boolean(route.params?.isEdit && existingPhotoRef.current);
+    if (!photo?.uri?.trim() && !hasExistingPhoto) {
+      newErrors.photo = 'Applicant photo is required';
+    }
+
     if (Object.keys(newErrors).length > 0) {
       setErrors(newErrors);
       Alert.alert(
         'Incomplete Details',
-        'Please complete all required fields marked with *.',
+        'Please complete the required fields and correct any highlighted errors.',
       );
       return;
     }
@@ -495,6 +509,10 @@ const PersonalInfoScreen: React.FC<Props> = ({ navigation, route }) => {
     try {
       const activeLoanId =
         loanId || (await getLoanId()) || '';
+      if (!activeLoanId) {
+        toast.error('Application not found. Please start again from Home.');
+        return;
+      }
 
       // Format DOB to YYYY-MM-DD
       let apiDob = dob;
@@ -507,22 +525,11 @@ const PersonalInfoScreen: React.FC<Props> = ({ navigation, route }) => {
         }
       }
 
-      // Format Gender to MALE, FEMALE, OTHER
-      let apiGender = 'FEMALE';
-      const gLower = (gender || 'female').toLowerCase();
-      if (gLower.includes('female')) {
-        apiGender = 'FEMALE';
-      } else if (gLower.includes('male')) {
-        apiGender = 'MALE';
-      } else {
-        apiGender = 'OTHER';
-      }
-
-      const response = await updatePersonalDetailsUnauth({
+      const response = await updatePersonalDetails({
         loanId: activeLoanId,
         name: fullName.trim(),
         dob: apiDob,
-        gender: apiGender,
+        email: email.trim(),
         category: category.trim(),
         phone: mobileNumber.trim(),
         photo: photo?.uri ? photo : null,
@@ -534,7 +541,7 @@ const PersonalInfoScreen: React.FC<Props> = ({ navigation, route }) => {
         );
 
         if (response.token) {
-          await setToken(response.token);
+          await setApplicantToken(response.token);
           await setHasCompletedOnboarding(true);
         }
 
@@ -609,7 +616,7 @@ const PersonalInfoScreen: React.FC<Props> = ({ navigation, route }) => {
             <Svg width={18} height={18} viewBox="0 0 24 24" fill="none">
               <Path
                 d="M19 12H5M5 12L12 19M5 12L12 5"
-                stroke="#00875A"
+                stroke={Colors.primary}
                 strokeWidth={2.2}
                 strokeLinecap="round"
                 strokeLinejoin="round"
@@ -654,11 +661,11 @@ const PersonalInfoScreen: React.FC<Props> = ({ navigation, route }) => {
                   <Svg width={22} height={22} viewBox="0 0 24 24" fill="none">
                     <Path
                       d="M20 21V19C20 16.7909 18.2091 15 16 15H8C5.79086 15 4 16.7909 4 19V21"
-                      stroke="#00875A"
+                      stroke={Colors.primary}
                       strokeWidth={2}
                       strokeLinecap="round"
                     />
-                    <Circle cx="12" cy="7" r="4" stroke="#00875A" strokeWidth={2} />
+                    <Circle cx="12" cy="7" r="4" stroke={Colors.primary} strokeWidth={2} />
                   </Svg>
                 </View>
                 <View style={styles.bannerTextWrapper}>
@@ -948,6 +955,46 @@ const PersonalInfoScreen: React.FC<Props> = ({ navigation, route }) => {
                 </View>
               </View>
 
+              <View ref={emailWrapperRef} style={styles.fieldGroup}>
+                <Text style={styles.fieldLabel}>Email</Text>
+                <Pressable
+                  testID="applicant-email-container"
+                  disabled={!isEmailEditable || isSubmitting}
+                  onPress={() => emailRef.current?.focus()}
+                  style={[
+                    styles.inputWrapper,
+                    focusedField === 'email' && styles.inputWrapperFocused,
+                    Boolean(errors.email) && styles.inputWrapperError,
+                  ]}>
+                  <TextInput
+                    ref={emailRef}
+                    testID="applicant-email"
+                    accessibilityLabel="Applicant email"
+                    style={[styles.textInput, styles.emailInput, !isEmailEditable && styles.textInputDisabled]}
+                    value={email}
+                    editable={isEmailEditable && !isSubmitting}
+                    onChangeText={value => {
+                      hasEditedEmailRef.current = true;
+                      setEmail(value);
+                      if (errors.email) setErrors(prev => ({...prev, email: ''}));
+                    }}
+                    placeholder="Enter email address"
+                    placeholderTextColor="#94A3B8"
+                    keyboardType="email-address"
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    autoComplete="email"
+                    returnKeyType="done"
+                    onFocus={() => {
+                      setFocusedField('email');
+                      scrollToInput(emailWrapperRef, 360);
+                    }}
+                    onBlur={() => setFocusedField(null)}
+                  />
+                </Pressable>
+                {!!errors.email && <Text style={styles.errorText}>{errors.email}</Text>}
+              </View>
+
               {/* ══════════════════════════════════════════════════════
               FIELD 5: AADHAAR NUMBER * (Fingerprint icon + 3 Boxes)
              ══════════════════════════════════════════════════════ */}
@@ -1128,7 +1175,7 @@ const PersonalInfoScreen: React.FC<Props> = ({ navigation, route }) => {
                   Photograph of Applicant <Text style={styles.redAsterisk}>*</Text>
                 </Text>
 
-                <View style={styles.uploadCard}>
+                <View style={[styles.uploadCard, Boolean(errors.photo) && styles.inputWrapperError]}>
                   {/* Left: Icon / Preview (tapping opens preview if photo uploaded) */}
                   {photo ? (
                     <TouchableOpacity
@@ -1159,13 +1206,13 @@ const PersonalInfoScreen: React.FC<Props> = ({ navigation, route }) => {
                           width="18"
                           height="18"
                           rx="4"
-                          stroke="#059669"
+                          stroke={Colors.primary}
                           strokeWidth={1.8}
                         />
-                        <Circle cx="8.5" cy="8.5" r="2" fill="#059669" />
+                        <Circle cx="8.5" cy="8.5" r="2" fill={Colors.primary} />
                         <Path
                           d="M21 15L16 10L5 21"
-                          stroke="#059669"
+                          stroke={Colors.primary}
                           strokeWidth={1.8}
                           strokeLinecap="round"
                           strokeLinejoin="round"
@@ -1200,7 +1247,7 @@ const PersonalInfoScreen: React.FC<Props> = ({ navigation, route }) => {
                         <Svg width={13} height={13} viewBox="0 0 24 24" fill="none">
                           <Path
                             d="M1 12C1 12 5 4 12 4C19 4 23 12 23 12C23 12 19 20 12 20C5 20 1 12 1 12Z"
-                            stroke="#00875A"
+                            stroke={Colors.primary}
                             strokeWidth={2.2}
                             strokeLinecap="round"
                             strokeLinejoin="round"
@@ -1209,7 +1256,7 @@ const PersonalInfoScreen: React.FC<Props> = ({ navigation, route }) => {
                             cx="12"
                             cy="12"
                             r="3"
-                            stroke="#00875A"
+                            stroke={Colors.primary}
                             strokeWidth={2.2}
                           />
                         </Svg>
@@ -1225,14 +1272,14 @@ const PersonalInfoScreen: React.FC<Props> = ({ navigation, route }) => {
                         <Svg width={14} height={14} viewBox="0 0 24 24" fill="none">
                           <Path
                             d="M21 15V19C21 20.1046 20.1046 21 19 21H5C3.89543 21 3 20.1046 3 19V15"
-                            stroke="#00875A"
+                            stroke={Colors.primary}
                             strokeWidth={2}
                             strokeLinecap="round"
                             strokeLinejoin="round"
                           />
                           <Path
                             d="M17 8L12 3M12 3L7 8M12 3V15"
-                            stroke="#00875A"
+                            stroke={Colors.primary}
                             strokeWidth={2}
                             strokeLinecap="round"
                             strokeLinejoin="round"
@@ -1253,6 +1300,7 @@ const PersonalInfoScreen: React.FC<Props> = ({ navigation, route }) => {
                     )}
                   </View>
                 </View>
+                {!!errors.photo && <Text accessibilityRole="alert" style={styles.errorText}>{errors.photo}</Text>}
               </View>
 
               {/* ══════════════════════════════════════════════════════
@@ -1292,7 +1340,7 @@ const PersonalInfoScreen: React.FC<Props> = ({ navigation, route }) => {
                     <Svg width={18} height={18} viewBox="0 0 24 24" fill="none">
                       <Path
                         d="M19 12H5M5 12L12 19M5 12L12 5"
-                        stroke="#00875A"
+                        stroke={Colors.primary}
                         strokeWidth={2.2}
                         strokeLinecap="round"
                         strokeLinejoin="round"
@@ -1379,12 +1427,16 @@ const PersonalInfoScreen: React.FC<Props> = ({ navigation, route }) => {
         onClose={() => setPhotoModalVisible(false)}
         onPhotoSelected={selected => {
           setPhoto(selected);
+          if (selected.uri?.trim()) {
+            setErrors(prev => ({...prev, photo: ''}));
+          }
         }}
       />
 
       {/* Photo Preview Modal */}
       <Modal
         visible={previewPhotoVisible && Boolean(photo)}
+        showWatermark={false}
         transparent
         animationType="fade"
         onRequestClose={() => setPreviewPhotoVisible(false)}>
@@ -1460,6 +1512,7 @@ const PersonalInfoScreen: React.FC<Props> = ({ navigation, route }) => {
 
       {/* Verify Mobile Modal */}
       <VerifyMobileModal
+        loanId={loanId}
         visible={verifyMobileModalVisible}
         initialPhone={mobileNumber}
         onClose={() => setVerifyMobileModalVisible(false)}
@@ -1501,7 +1554,7 @@ const styles = StyleSheet.create({
   backText: {
     fontSize: 14.5,
     fontWeight: '600',
-    color: '#00875A',
+    color: Colors.primary,
   },
   centerLogo: {
     alignItems: 'center',
@@ -1519,7 +1572,7 @@ const styles = StyleSheet.create({
   skipText: {
     fontSize: 14.5,
     fontWeight: '600',
-    color: '#00875A',
+    color: Colors.primary,
   },
   headerSpacer: {
     minWidth: 70,
@@ -1541,7 +1594,7 @@ const styles = StyleSheet.create({
   bannerCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#EFF8F3',
+    backgroundColor: Colors.primaryTint,
     borderRadius: 14,
     padding: 14,
     marginBottom: 16,
@@ -1550,7 +1603,7 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: '#D1FAE5',
+    backgroundColor: Colors.primarySoft,
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: 12,
@@ -1579,12 +1632,12 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 14.5,
     fontWeight: '700',
-    color: '#00875A',
+    color: Colors.primary,
   },
   sectionLine: {
     flex: 1,
     height: 1,
-    backgroundColor: '#B6E3CB',
+    backgroundColor: Colors.primaryBorder,
     marginHorizontal: 10,
   },
   requiredNotice: {
@@ -1617,9 +1670,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
   },
   inputWrapperFocused: {
-    borderColor: '#00875A',
+    borderColor: Colors.primary,
     backgroundColor: '#FAFCFA',
-    shadowColor: '#00875A',
+    shadowColor: Colors.primary,
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.1,
     shadowRadius: 3,
@@ -1638,6 +1691,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  emailInput: {alignSelf: 'stretch'},
   textInput: {
     flex: 1,
     fontSize: 14,
@@ -1692,22 +1746,22 @@ const styles = StyleSheet.create({
     fontSize: 12.5,
   },
   verifyBadge: {
-    backgroundColor: '#E8F5EE',
+    backgroundColor: Colors.primaryLight,
     paddingHorizontal: 7,
     paddingVertical: 4,
     borderRadius: 6,
     marginLeft: 4,
   },
   verifiedBadge: {
-    backgroundColor: '#D1FAE5',
+    backgroundColor: Colors.primarySoft,
   },
   verifyBadgeText: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#00875A',
+    color: Colors.primary,
   },
   verifiedBadgeText: {
-    color: '#059669',
+    color: Colors.primary,
   },
   verifyBadgeDisabled: {
     opacity: 0.9,
@@ -1751,7 +1805,7 @@ const styles = StyleSheet.create({
     borderColor: '#D8DDE1',
   },
   aadhaarDigitBoxFocused: {
-    borderColor: '#00875A',
+    borderColor: Colors.primary,
     backgroundColor: '#FAFCFA',
   },
   aadhaarDigitText: {
@@ -1776,7 +1830,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#F8FDF9',
     borderWidth: 1.5,
     borderStyle: 'dashed',
-    borderColor: '#86EFAC',
+    borderColor: Colors.primaryMuted,
     borderRadius: 14,
     padding: 12,
   },
@@ -1784,7 +1838,7 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 10,
-    backgroundColor: '#D1FAE5',
+    backgroundColor: Colors.primarySoft,
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: 10,
@@ -1796,7 +1850,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     marginRight: 10,
     borderWidth: 1.5,
-    borderColor: '#00875A',
+    borderColor: Colors.primary,
   },
   previewImage: {
     width: '100%',
@@ -1824,13 +1878,13 @@ const styles = StyleSheet.create({
     paddingVertical: 7,
     borderRadius: 8,
     borderWidth: 1.2,
-    borderColor: '#00875A',
+    borderColor: Colors.primary,
     backgroundColor: '#FFFFFF',
   },
   chooseFileText: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#00875A',
+    color: Colors.primary,
   },
   chooseFileButtonDisabled: {
     backgroundColor: '#F1F5F9',
@@ -1845,7 +1899,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     bottom: 0,
     right: 0,
-    backgroundColor: 'rgba(0, 135, 90, 0.9)',
+    backgroundColor: Colors.primaryOverlay,
     paddingHorizontal: 3,
     paddingVertical: 2,
     borderTopLeftRadius: 4,
@@ -1858,9 +1912,9 @@ const styles = StyleSheet.create({
   viewDocButton: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#ECFDF5',
+    backgroundColor: Colors.primaryTint,
     borderWidth: 1.2,
-    borderColor: '#86EFAC',
+    borderColor: Colors.primaryMuted,
     borderRadius: 8,
     paddingHorizontal: 9,
     paddingVertical: 7,
@@ -1869,7 +1923,7 @@ const styles = StyleSheet.create({
   viewDocText: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#00875A',
+    color: Colors.primary,
   },
 
   // Photo Preview Modal
@@ -1960,7 +2014,7 @@ const styles = StyleSheet.create({
     height: 44,
     borderRadius: 10,
     borderWidth: 1.2,
-    borderColor: '#00875A',
+    borderColor: Colors.primary,
     backgroundColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
@@ -1968,13 +2022,13 @@ const styles = StyleSheet.create({
   previewChangeBtnText: {
     fontSize: 14.5,
     fontWeight: '600',
-    color: '#00875A',
+    color: Colors.primary,
   },
   previewCloseBtn: {
     flex: 1,
     height: 44,
     borderRadius: 10,
-    backgroundColor: '#00875A',
+    backgroundColor: Colors.primary,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -2020,13 +2074,13 @@ const styles = StyleSheet.create({
   // Primary Action Button
   saveContinueButton: {
     height: 50,
-    backgroundColor: '#00875A',
+    backgroundColor: Colors.primary,
     borderRadius: 12,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    shadowColor: '#00875A',
+    shadowColor: Colors.primary,
     shadowOffset: { width: 0, height: 3 },
     shadowOpacity: 0.25,
     shadowRadius: 6,
@@ -2094,7 +2148,7 @@ const styles = StyleSheet.create({
   backToLoginText: {
     fontSize: 14.5,
     fontWeight: '700',
-    color: '#00875A',
+    color: Colors.primary,
     textDecorationLine: 'underline',
   },
   skipButtonDisabled: {

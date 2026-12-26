@@ -3,7 +3,7 @@
  * Features:
  * - Quick Month and Year selectors (easy jump to 1950-2010 birth years)
  * - Weekday headers (Su, Mo, Tu, We, Th, Fr, Sa)
- * - Days grid with active date highlight in brand green (#00875A)
+ * - Days grid with active date highlight in brand indigo
  * - Disables future dates (Date of Birth cannot be in future)
  * - Formats output into standard DD-MM-YYYY format
  */
@@ -430,7 +430,7 @@ const styles = StyleSheet.create({
   modalSubheading: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#00875A',
+    color: Colors.primary,
     letterSpacing: 0.8,
   },
   modalDateDisplay: {
@@ -451,7 +451,7 @@ const styles = StyleSheet.create({
   monthYearSelector: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#F3FAF6',
+    backgroundColor: Colors.primaryTint,
     paddingHorizontal: 12,
     paddingVertical: 7,
     borderRadius: 8,
@@ -460,7 +460,7 @@ const styles = StyleSheet.create({
   monthYearText: {
     fontSize: 13.5,
     fontWeight: '700',
-    color: '#00875A',
+    color: Colors.primary,
   },
   arrowsGroup: {
     flexDirection: 'row',
@@ -508,7 +508,7 @@ const styles = StyleSheet.create({
     marginVertical: 2,
   },
   dayCellActive: {
-    backgroundColor: '#00875A',
+    backgroundColor: Colors.primary,
   },
   dayText: {
     fontSize: 13.5,
@@ -552,7 +552,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#F8FAFC',
   },
   pickerItemSelected: {
-    backgroundColor: '#00875A',
+    backgroundColor: Colors.primary,
   },
   pickerItemText: {
     fontSize: 13.5,
@@ -614,7 +614,7 @@ const styles = StyleSheet.create({
     flex: 1,
     height: 44,
     borderRadius: 10,
-    backgroundColor: '#00875A',
+    backgroundColor: Colors.primary,
     alignItems: 'center',
     justifyContent: 'center',
   },

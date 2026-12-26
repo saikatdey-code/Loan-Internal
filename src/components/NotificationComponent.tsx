@@ -8,6 +8,7 @@
  * - Title (e.g. "Correction Needed"), "New" pill badge, description, and date (e.g. "01 Oct 2026")
  * - "Showing 1 to X of Y entries" footer
  */
+import { Colors } from '../constants/colors';
 import React, {useState, useEffect, useCallback} from 'react';
 import {
   View,
@@ -164,7 +165,7 @@ export const NotificationComponent: React.FC<NotificationComponentProps> = ({
   if (isLoading && !isRefreshing) {
     return (
       <View style={styles.centerContainer}>
-        <ActivityIndicator size="large" color="#00875A" />
+        <ActivityIndicator size="large" color={Colors.primary} />
       </View>
     );
   }
@@ -184,8 +185,8 @@ export const NotificationComponent: React.FC<NotificationComponentProps> = ({
           <RefreshControl
             refreshing={isRefreshing}
             onRefresh={handleRefresh}
-            colors={['#00875A']}
-            tintColor="#00875A"
+            colors={[Colors.primary]}
+            tintColor={Colors.primary}
           />
         }>
       {/* ══════════════════════════════════════════════════════
@@ -204,7 +205,7 @@ export const NotificationComponent: React.FC<NotificationComponentProps> = ({
           {isRefreshing ? (
             <ActivityIndicator
               size="small"
-              color="#00875A"
+              color={Colors.primary}
               style={{marginRight: 8}}
             />
           ) : (
@@ -216,14 +217,14 @@ export const NotificationComponent: React.FC<NotificationComponentProps> = ({
               style={{marginRight: 8}}>
               <Path
                 d="M20 11a8.1 8.1 0 0 0-15.5-2m-.5-4v4h4"
-                stroke="#00875A"
+                stroke={Colors.primary}
                 strokeWidth={2}
                 strokeLinecap="round"
                 strokeLinejoin="round"
               />
               <Path
                 d="M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4"
-                stroke="#00875A"
+                stroke={Colors.primary}
                 strokeWidth={2}
                 strokeLinecap="round"
                 strokeLinejoin="round"
@@ -243,14 +244,14 @@ export const NotificationComponent: React.FC<NotificationComponentProps> = ({
             <Svg width={46} height={46} viewBox="0 0 24 24" fill="none">
               <Path
                 d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"
-                stroke="#00875A"
+                stroke={Colors.primary}
                 strokeWidth={2}
                 strokeLinecap="round"
                 strokeLinejoin="round"
               />
               <Path
                 d="M13.73 21a2 2 0 0 1-3.46 0"
-                stroke="#00875A"
+                stroke={Colors.primary}
                 strokeWidth={2}
                 strokeLinecap="round"
                 strokeLinejoin="round"
@@ -288,21 +289,21 @@ export const NotificationComponent: React.FC<NotificationComponentProps> = ({
                     {/* Left vibration tick */}
                     <Path
                       d="M3.5 11c-.7 1.3-.7 2.7 0 4"
-                      stroke="#00875A"
+                      stroke={Colors.primary}
                       strokeWidth={2}
                       strokeLinecap="round"
                     />
                     {/* Right vibration tick */}
                     <Path
                       d="M20.5 11c.7 1.3.7 2.7 0 4"
-                      stroke="#00875A"
+                      stroke={Colors.primary}
                       strokeWidth={2}
                       strokeLinecap="round"
                     />
                     {/* Bell body */}
                     <Path
                       d="M18 9a6 6 0 0 0-12 0c0 7-3 8.5-3 8.5h18s-3-1.5-3-8.5"
-                      stroke="#00875A"
+                      stroke={Colors.primary}
                       strokeWidth={1.9}
                       strokeLinecap="round"
                       strokeLinejoin="round"
@@ -310,7 +311,7 @@ export const NotificationComponent: React.FC<NotificationComponentProps> = ({
                     {/* Clapper */}
                     <Path
                       d="M13.5 20.5a2 2 0 0 1-3 0"
-                      stroke="#00875A"
+                      stroke={Colors.primary}
                       strokeWidth={2}
                       strokeLinecap="round"
                     />
@@ -409,7 +410,7 @@ const styles = StyleSheet.create({
   refreshButtonText: {
     fontSize: 14.5,
     fontWeight: '600',
-    color: '#00875A',
+    color: Colors.primary,
   },
 
   // Notifications List
@@ -425,7 +426,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#E2E8F0',
     borderLeftWidth: 4,
-    borderLeftColor: '#00875A',
+    borderLeftColor: Colors.primary,
     marginBottom: 16,
     shadowColor: '#0F172A',
     shadowOffset: {width: 0, height: 1},
@@ -437,7 +438,7 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 12,
-    backgroundColor: '#E8F7F0',
+    backgroundColor: Colors.primaryLight,
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: 14,
@@ -460,7 +461,7 @@ const styles = StyleSheet.create({
     marginRight: 8,
   },
   newBadge: {
-    backgroundColor: '#DEF7EC',
+    backgroundColor: Colors.primarySoft,
     paddingHorizontal: 8,
     paddingVertical: 2,
     borderRadius: 12,
@@ -469,7 +470,7 @@ const styles = StyleSheet.create({
   newBadgeText: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#03543F',
+    color: Colors.primaryDark,
   },
   cardMessage: {
     fontSize: 13.5,

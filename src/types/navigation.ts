@@ -116,9 +116,7 @@ export type RootStackScreenProps<T extends keyof RootStackParamList> =
 
 // ─── Auth Stack ──────────────────────────────────────────────
 export type AuthStackParamList = {
-  LoginMethod: undefined;
-  Login: {initialStep?: 'PHONE' | 'OTP' | 'VERIFYING' | 'SUCCESS'} | undefined;
-  ApplicationLogin: undefined;
+  Login: undefined;
 };
 
 export type AuthStackScreenProps<T extends keyof AuthStackParamList> =

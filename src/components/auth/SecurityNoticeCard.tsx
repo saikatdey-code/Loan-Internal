@@ -1,5 +1,5 @@
 /**
- * SecurityNoticeCard — Green-tinted informational badge with a shield icon.
+ * SecurityNoticeCard — Indigo-tinted informational badge with a shield icon.
  * Used on Phone and OTP screens to convey security and process details.
  */
 import React from 'react';
@@ -49,8 +49,8 @@ const styles = StyleSheet.create({
   card: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#EEF8F3',
-    borderColor: '#D2EADB',
+    backgroundColor: Colors.primaryLight,
+    borderColor: Colors.primaryBorder,
     borderWidth: 1,
     borderRadius: Layout.borderRadius.lg,
     paddingVertical: Layout.spacing.md,
@@ -65,7 +65,7 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: Typography.fontSize.xs,
     lineHeight: 16,
-    color: '#1B5E3C',
+    color: Colors.primaryDark,
     fontWeight: Typography.fontWeight.medium,
   },
 });

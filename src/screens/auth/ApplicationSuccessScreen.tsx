@@ -278,7 +278,7 @@ const ApplicationSuccessScreen: React.FC<Props> = ({navigation, route}) => {
                 height="62"
                 rx="12"
                 fill="#FFFFFF"
-                stroke="#34D399"
+                stroke={Colors.primaryMedium}
                 strokeWidth={3}
               />
 
@@ -290,26 +290,26 @@ const ApplicationSuccessScreen: React.FC<Props> = ({navigation, route}) => {
                 height="14"
                 rx="5"
                 fill="#FFFFFF"
-                stroke="#34D399"
+                stroke={Colors.primaryMedium}
                 strokeWidth={3}
               />
 
               {/* Document Check Rows */}
-              <Circle cx="20" cy="34" r="2.5" fill="#34D399" />
-              <Rect x="28" y="32" width="22" height="4" rx="2" fill="#6EE7B7" />
+              <Circle cx="20" cy="34" r="2.5" fill={Colors.primaryMedium} />
+              <Rect x="28" y="32" width="22" height="4" rx="2" fill={Colors.primaryMuted} />
 
-              <Circle cx="20" cy="46" r="2.5" fill="#34D399" />
-              <Rect x="28" y="44" width="20" height="4" rx="2" fill="#6EE7B7" />
+              <Circle cx="20" cy="46" r="2.5" fill={Colors.primaryMedium} />
+              <Rect x="28" y="44" width="20" height="4" rx="2" fill={Colors.primaryMuted} />
 
-              <Circle cx="20" cy="58" r="2.5" fill="#34D399" />
-              <Rect x="28" y="56" width="16" height="4" rx="2" fill="#6EE7B7" />
+              <Circle cx="20" cy="58" r="2.5" fill={Colors.primaryMedium} />
+              <Rect x="28" y="56" width="16" height="4" rx="2" fill={Colors.primaryMuted} />
 
               {/* Checkmark Badge on Bottom Right */}
               <Circle
                 cx="54"
                 cy="62"
                 r="13"
-                fill="#00875A"
+                fill={Colors.primary}
                 stroke="#FFFFFF"
                 strokeWidth={2.5}
               />
@@ -353,7 +353,7 @@ const ApplicationSuccessScreen: React.FC<Props> = ({navigation, route}) => {
                   <Svg width={20} height={20} viewBox="0 0 24 24" fill="none">
                     <Path
                       d="M20 6L9 17L4 12"
-                      stroke="#00875A"
+                      stroke={Colors.primary}
                       strokeWidth={2.5}
                       strokeLinecap="round"
                       strokeLinejoin="round"
@@ -367,12 +367,12 @@ const ApplicationSuccessScreen: React.FC<Props> = ({navigation, route}) => {
                       width="12"
                       height="12"
                       rx="3"
-                      stroke="#059669"
+                      stroke={Colors.primary}
                       strokeWidth={2}
                     />
                     <Path
                       d="M5 15H4C2.89543 15 2 14.1046 2 13V4C2 2.89543 2.89543 2 4 2H13C14.1046 2 15 2.89543 15 4V5"
-                      stroke="#059669"
+                      stroke={Colors.primary}
                       strokeWidth={2}
                       strokeLinecap="round"
                     />
@@ -420,7 +420,7 @@ const ApplicationSuccessScreen: React.FC<Props> = ({navigation, route}) => {
                   <Svg width={18} height={18} viewBox="0 0 24 24" fill="none">
                     <Path
                       d="M20 21V19C20 16.7909 18.2091 15 16 15H8C5.79086 15 4 16.7909 4 19V21"
-                      stroke="#00875A"
+                      stroke={Colors.primary}
                       strokeWidth={2}
                       strokeLinecap="round"
                     />
@@ -428,7 +428,7 @@ const ApplicationSuccessScreen: React.FC<Props> = ({navigation, route}) => {
                       cx="12"
                       cy="7"
                       r="4"
-                      stroke="#00875A"
+                      stroke={Colors.primary}
                       strokeWidth={2}
                     />
                   </Svg>
@@ -452,14 +452,14 @@ const ApplicationSuccessScreen: React.FC<Props> = ({navigation, route}) => {
                   <Svg width={18} height={18} viewBox="0 0 24 24" fill="none">
                     <Path
                       d="M14 2H6C4.89543 2 4 2.89543 4 4V20C4 21.1046 4.89543 22 6 22H18C19.1046 22 20 21.1046 20 20V8L14 2Z"
-                      stroke="#00875A"
+                      stroke={Colors.primary}
                       strokeWidth={2}
                       strokeLinecap="round"
                       strokeLinejoin="round"
                     />
                     <Path
                       d="M14 2V8H20M16 13H8M16 17H8M10 9H8"
-                      stroke="#00875A"
+                      stroke={Colors.primary}
                       strokeWidth={2}
                       strokeLinecap="round"
                       strokeLinejoin="round"
@@ -487,12 +487,12 @@ const ApplicationSuccessScreen: React.FC<Props> = ({navigation, route}) => {
                       cx="11"
                       cy="11"
                       r="7"
-                      stroke="#00875A"
+                      stroke={Colors.primary}
                       strokeWidth={2}
                     />
                     <Path
                       d="M20 20L16.5 16.5"
-                      stroke="#00875A"
+                      stroke={Colors.primary}
                       strokeWidth={2.2}
                       strokeLinecap="round"
                     />
@@ -519,12 +519,12 @@ const ApplicationSuccessScreen: React.FC<Props> = ({navigation, route}) => {
                       cx="12"
                       cy="12"
                       r="9"
-                      stroke="#00875A"
+                      stroke={Colors.primary}
                       strokeWidth={2}
                     />
                     <Path
                       d="M8.5 12L10.5 14L15.5 9"
-                      stroke="#00875A"
+                      stroke={Colors.primary}
                       strokeWidth={2.2}
                       strokeLinecap="round"
                       strokeLinejoin="round"
@@ -586,7 +586,7 @@ const styles = StyleSheet.create({
   },
   // Hero Success Banner
   heroCard: {
-    backgroundColor: '#F3FAF6',
+    backgroundColor: Colors.primaryTint,
     borderRadius: Layout.borderRadius['2xl'],
     paddingHorizontal: 16,
     paddingTop: 16,
@@ -625,7 +625,7 @@ const styles = StyleSheet.create({
   heroTitle: {
     fontSize: 20,
     fontWeight: '700',
-    color: '#065F46',
+    color: Colors.primaryDark,
     textAlign: 'center',
     lineHeight: 26,
     letterSpacing: -0.3,
@@ -745,14 +745,14 @@ const styles = StyleSheet.create({
     width: 32,
     height: 32,
     borderRadius: 16,
-    backgroundColor: '#E8F5EE',
+    backgroundColor: Colors.primaryLight,
     alignItems: 'center',
     justifyContent: 'center',
   },
   verticalDottedLine: {
     width: 1.5,
     height: 28,
-    backgroundColor: '#A7D8BE',
+    backgroundColor: Colors.primaryBorder,
     marginVertical: 4,
   },
   stepContent: {

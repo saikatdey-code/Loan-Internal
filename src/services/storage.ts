@@ -11,6 +11,7 @@ const STORAGE_KEYS = {
   REFRESH_TOKEN: '@wemanipur/refresh_token',
   HAS_COMPLETED_ONBOARDING: '@wemanipur/has_completed_onboarding',
   USER_PROFILE: '@wemanipur/user_profile',
+  ADMIN_PROFILE: '@wemanipur/admin_profile',
   LOAN_ID: '@wemanipur/loan_id',
   LOAN_DETAILS: '@wemanipur/loan_details',
   ASSISTANCE_DATA: '@wemanipur/assistance_data',
@@ -49,11 +50,20 @@ export const removeToken = async (): Promise<void> => {
   }
 };
 
-// Persist only after successful login; applicant edits must never change this value.
-export const setLoginMobile = async (phone: string): Promise<void> => {
+const normalizeLoginMobile = (phone?: string | null): string | null => {
+  if (typeof phone !== 'string') return null;
   const digits = phone.replace(/\D/g, '');
   const normalized = digits.length === 12 && digits.startsWith('91') ? digits.slice(2) : digits;
-  if (!/^[6-9]\d{9}$/.test(normalized)) {
+  return /^[6-9]\d{9}$/.test(normalized) ? normalized : null;
+};
+
+const getAdminLoginMobile = (profile: AdminProfile): string | null =>
+  normalizeLoginMobile(profile.phone) || normalizeLoginMobile(profile.alternatePhone);
+
+// Persist only after successful login; applicant edits must never change this value.
+export const setLoginMobile = async (phone: string): Promise<void> => {
+  const normalized = normalizeLoginMobile(phone);
+  if (!normalized) {
     throw new Error('Please enter a valid 10-digit mobile number');
   }
   await AsyncStorage.setItem(STORAGE_KEYS.LOGIN_MOBILE, normalized);
@@ -61,8 +71,25 @@ export const setLoginMobile = async (phone: string): Promise<void> => {
 };
 
 export const restoreLoginMobile = async (): Promise<string | null> => {
+  const token = await getToken();
+  if (!token?.trim()) {
+    publishLoginMobile(null);
+    return null;
+  }
+  const admin = await getAdminProfile();
+  if (admin) {
+    // Also restores existing admin sessions saved before alternatePhone was supported.
+    const mobile = getAdminLoginMobile(admin);
+    if (mobile) {
+      await AsyncStorage.setItem(STORAGE_KEYS.LOGIN_MOBILE, mobile);
+    } else {
+      await AsyncStorage.removeItem(STORAGE_KEYS.LOGIN_MOBILE);
+    }
+    publishLoginMobile(mobile);
+    return mobile;
+  }
   const phone = await AsyncStorage.getItem(STORAGE_KEYS.LOGIN_MOBILE);
-  const valid = phone && /^[6-9]\d{9}$/.test(phone) ? phone : null;
+  const valid = normalizeLoginMobile(phone);
   publishLoginMobile(valid);
   return valid;
 };
@@ -133,6 +160,87 @@ export const getUserProfile = async <T extends object>(): Promise<T | null> => {
     console.error('[Storage] Failed to get user profile:', error);
     return null;
   }
+};
+
+// The signed-in operator and the applicant being assisted have separate identities.
+export interface AdminProfile {
+  id: string | number;
+  name?: string;
+  email?: string | null;
+  userId?: string;
+  userName?: string;
+  userType: string;
+  userStatus?: string;
+  phone?: string | null;
+  alternatePhone?: string | null;
+  cc?: string | null;
+  office?: string | null;
+  forcedPasswordChange?: boolean;
+  roles?: Array<{
+    id: number;
+    roleId: number;
+    assignId: number;
+    expireAt: string | null;
+    status: string;
+    roleDetails: {id: number; name: string};
+  }>;
+  lastLoginAt?: string;
+  updatedAt?: string;
+  applicationStats?: {
+    added: number;
+    published: number;
+    liveCount: number;
+    verifiedPhone: number;
+    verifiedAadhaar: number;
+    allowedLive: number;
+    remainingLive: number;
+  };
+}
+
+export const isAdminRole = (role?: string): boolean =>
+  ['admin', 'subadmin', 'superadmin'].includes((role || '').toLowerCase().replace(/[\s_-]/g, ''));
+
+export const getAdminProfile = async (): Promise<AdminProfile | null> => {
+  try {
+    const value = await AsyncStorage.getItem(STORAGE_KEYS.ADMIN_PROFILE);
+    if (!value) return null;
+    const profile: AdminProfile = JSON.parse(value);
+    return profile && isAdminRole(profile.userType) ? profile : null;
+  } catch {
+    return null;
+  }
+};
+
+// Never replace the operator's bearer token with an applicant verification token.
+export const setApplicantToken = async (token: string): Promise<void> => {
+  if (!(await getAdminProfile())) await setToken(token);
+};
+
+export const clearApplicationData = async (): Promise<void> => {
+  await Promise.all([
+    STORAGE_KEYS.LOAN_ID,
+    STORAGE_KEYS.LOAN_DETAILS,
+    STORAGE_KEYS.USER_PROFILE,
+  ].map(key => AsyncStorage.removeItem(key)));
+};
+
+export const saveAdminSession = async (
+  token: string,
+  profile: AdminProfile,
+): Promise<void> => {
+  if (!token.trim() || !isAdminRole(profile.userType)) {
+    throw new Error('Only sub admins and super admins can sign in.');
+  }
+  await removeToken();
+  await clearApplicationData();
+  // Write the token last so incomplete sessions cannot be restored.
+  await AsyncStorage.setItem(STORAGE_KEYS.ADMIN_PROFILE, JSON.stringify(profile));
+  const mobile = getAdminLoginMobile(profile);
+  if (mobile) {
+    await AsyncStorage.setItem(STORAGE_KEYS.LOGIN_MOBILE, mobile);
+  }
+  await AsyncStorage.setItem(STORAGE_KEYS.AUTH_TOKEN, token);
+  publishLoginMobile(mobile);
 };
 
 // ─── Loan Storage ────────────────────────────────────────────

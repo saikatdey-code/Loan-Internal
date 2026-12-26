@@ -1,6 +1,7 @@
 /**
  * ContactScreen — Contact Information & District Offices for WEmanipur.
  */
+import { Colors } from '../constants/colors';
 import React, {useState, useEffect} from 'react';
 import {
   View,
@@ -104,7 +105,7 @@ const ContactScreen: React.FC = () => {
               <Svg width={18} height={18} viewBox="0 0 24 24" fill="none">
                 <Path
                   d="M22 16.92V19.92C22 20.48 21.54 20.94 20.98 20.92C10.5 20.38 2.08 11.96 1.54 1.48C1.52 0.92 1.98 0.46 2.54 0.46H5.54C6.04 0.46 6.46 0.84 6.52 1.34C6.64 2.34 6.88 3.32 7.24 4.24C7.38 4.6 7.28 5.02 6.98 5.28L5.5 6.76C7.2 10.14 9.94 12.88 13.32 14.58L14.8 13.1C15.06 12.8 15.48 12.7 15.84 12.84C16.76 13.2 17.74 13.44 18.74 13.56C19.24 13.62 19.62 14.04 19.62 14.54V17.54"
-                  stroke="#00875A"
+                  stroke={Colors.secondary}
                   strokeWidth={2}
                 />
               </Svg>
@@ -128,10 +129,10 @@ const ContactScreen: React.FC = () => {
                   width="20"
                   height="16"
                   rx="3"
-                  stroke="#00875A"
+                  stroke={Colors.secondary}
                   strokeWidth={2}
                 />
-                <Path d="M2 7L12 13L22 7" stroke="#00875A" strokeWidth={2} />
+                <Path d="M2 7L12 13L22 7" stroke={Colors.secondary} strokeWidth={2} />
               </Svg>
             </View>
             <View style={styles.contactTextWrapper}>
@@ -144,8 +145,8 @@ const ContactScreen: React.FC = () => {
           <View style={styles.contactRow}>
             <View style={styles.iconCircle}>
               <Svg width={18} height={18} viewBox="0 0 24 24" fill="none">
-                <Circle cx="12" cy="12" r="10" stroke="#00875A" strokeWidth={2} />
-                <Path d="M12 6V12L16 14" stroke="#00875A" strokeWidth={2} />
+                <Circle cx="12" cy="12" r="10" stroke={Colors.secondary} strokeWidth={2} />
+                <Path d="M12 6V12L16 14" stroke={Colors.secondary} strokeWidth={2} />
               </Svg>
             </View>
             <View style={styles.contactTextWrapper}>
@@ -178,7 +179,7 @@ const styles = StyleSheet.create({
   },
   badgeRow: {
     alignSelf: 'flex-start',
-    backgroundColor: '#DCFCE7',
+    backgroundColor: Colors.secondaryLight,
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 12,
@@ -187,7 +188,7 @@ const styles = StyleSheet.create({
   badgeText: {
     fontSize: 10,
     fontWeight: '700',
-    color: '#00875A',
+    color: Colors.secondary,
     letterSpacing: 0.8,
   },
   screenTitle: {
@@ -213,7 +214,7 @@ const styles = StyleSheet.create({
   cardCategory: {
     fontSize: 10.5,
     fontWeight: '700',
-    color: '#00875A',
+    color: Colors.secondary,
     letterSpacing: 0.6,
   },
   officeTitle: {
@@ -243,7 +244,7 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: '#EFF8F3',
+    backgroundColor: Colors.secondaryLight,
     alignItems: 'center',
     justifyContent: 'center',
   },

@@ -1,6 +1,7 @@
 /**
  * Pagination dots indicator for onboarding carousel.
  */
+import { Colors } from '../constants/colors';
 import React from 'react';
 import {View, StyleSheet, Animated, TouchableOpacity} from 'react-native';
 
@@ -54,10 +55,10 @@ const styles = StyleSheet.create({
     borderRadius: 4.5,
   },
   activeDot: {
-    backgroundColor: '#00875A',
+    backgroundColor: Colors.primary,
   },
   inactiveDot: {
-    backgroundColor: '#B6DFC9',
+    backgroundColor: Colors.primaryBorder,
   },
 });
 

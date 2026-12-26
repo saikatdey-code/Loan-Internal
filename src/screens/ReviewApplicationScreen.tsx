@@ -18,6 +18,7 @@
  *   { loanId, declearedName, declearedGuardianName, declaration: true, noObjection: true }
  * - Navigates to Dashboard (MainTabs) on success
  */
+import { Colors } from '../constants/colors';
 import Modal from '../components/AccountModal';
 import React, { useState, useCallback, useEffect, useRef } from 'react';
 import {
@@ -33,6 +34,8 @@ import {
   ActivityIndicator,
   Platform,
   KeyboardAvoidingView,
+  Keyboard,
+  TouchableWithoutFeedback,
   Pressable,
   Dimensions,
 } from 'react-native';
@@ -55,9 +58,8 @@ import {
   getStoredLoanDetails,
   setStoredLoanDetails,
   getUserProfile,
-  clearAll,
+  clearApplicationData,
 } from '../services/storage';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 
 type Props = RootStackScreenProps<'ReviewApplication'>;
 
@@ -127,23 +129,22 @@ const ReviewApplicationScreen: React.FC<Props> = ({ navigation, route }) => {
   const [previewImageError, setPreviewImageError] = useState(false);
   const [successModalVisible, setSuccessModalVisible] = useState(false);
   const [submittedAppId, setSubmittedAppId] = useState('');
-  const isSigningOutRef = useRef(false);
+  const isReturningHomeRef = useRef(false);
 
-  const handleSignOutAfterSubmission = useCallback(async () => {
-    if (isSigningOutRef.current) return;
-    isSigningOutRef.current = true;
+  const handleReturnHomeAfterSubmission = useCallback(async () => {
+    if (isReturningHomeRef.current) return;
+    isReturningHomeRef.current = true;
     setSuccessModalVisible(false);
 
     try {
-      await clearAll();
-      await AsyncStorage.clear();
+      await clearApplicationData();
     } catch (e) {
-      console.warn('[ReviewApplication] Failed to clear storage on signout:', e);
+      console.warn('[ReviewApplication] Failed to clear completed application:', e);
     }
 
     navigation.reset({
       index: 0,
-      routes: [{ name: 'Auth', params: { screen: 'Login' } }],
+      routes: [{ name: 'MainTabs', params: { screen: 'Home' } }],
     });
   }, [navigation]);
 
@@ -216,18 +217,6 @@ const ReviewApplicationScreen: React.FC<Props> = ({ navigation, route }) => {
           }
         }
 
-        // If still not found, fetch user's active loan applications list
-        if (isInvalidId(resolvedLoanId)) {
-          try {
-            const listRes = await getLoanList();
-            if (listRes && listRes.success && listRes.data?.rows?.length > 0) {
-              resolvedLoanId = listRes.data.rows[0].id;
-              await setLoanId(resolvedLoanId);
-            }
-          } catch (listErr) {
-            console.warn('[ReviewApplication] Failed to fetch loan list:', listErr);
-          }
-        }
 
         if (resolvedLoanId && !isInvalidId(resolvedLoanId)) {
           setActiveLoanId(resolvedLoanId);
@@ -248,8 +237,7 @@ const ReviewApplicationScreen: React.FC<Props> = ({ navigation, route }) => {
               try {
                 const listRes = await getLoanList();
                 const matchedRow =
-                  listRes?.data?.rows?.find((r: any) => r.id === resolvedLoanId) ||
-                  listRes?.data?.rows?.[0];
+                  listRes?.data?.rows?.find((r: any) => r.id === resolvedLoanId);
                 if (matchedRow) {
                   data = {
                     ...data,
@@ -367,6 +355,7 @@ const ReviewApplicationScreen: React.FC<Props> = ({ navigation, route }) => {
   }, [navigation]);
 
   const handleSubmit = async () => {
+    if (isSubmitting || successModalVisible) return;
     // 1. Mandatory Validation: Declared Applicant Name
     const trimmedDeclaredName = declearedName.trim();
     if (!trimmedDeclaredName) {
@@ -419,6 +408,10 @@ const ReviewApplicationScreen: React.FC<Props> = ({ navigation, route }) => {
         loanData?.id ||
         '';
 
+      if (!finalLoanId) {
+        toast.error('Application not found. Please start again from Home.');
+        return;
+      }
       const applicantName = trimmedDeclaredName;
 
       const payload = {
@@ -540,33 +533,35 @@ const ReviewApplicationScreen: React.FC<Props> = ({ navigation, route }) => {
       {/* ══════════════════════════════════════════════════════
           TOP NAVIGATION HEADER (Back + Logo + Language)
          ══════════════════════════════════════════════════════ */}
-      <View style={styles.topHeader}>
-        {/* Back Button */}
-        <TouchableOpacity
-          style={styles.backButton}
-          onPress={handleBack}
-          activeOpacity={0.7}
-          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
-          <Svg width={18} height={18} viewBox="0 0 24 24" fill="none">
-            <Path
-              d="M19 12H5M5 12L12 19M5 12L12 5"
-              stroke="#00875A"
-              strokeWidth={2.2}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </Svg>
-          <Text style={styles.backText}>Back</Text>
-        </TouchableOpacity>
+      <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
+        <View style={styles.topHeader}>
+          {/* Back Button */}
+          <TouchableOpacity
+            style={styles.backButton}
+            onPress={handleBack}
+            activeOpacity={0.7}
+            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
+            <Svg width={18} height={18} viewBox="0 0 24 24" fill="none">
+              <Path
+                d="M19 12H5M5 12L12 19M5 12L12 5"
+                stroke={Colors.primary}
+                strokeWidth={2.2}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </Svg>
+            <Text style={styles.backText}>Back</Text>
+          </TouchableOpacity>
 
-        {/* Centered Brand Logo */}
-        <View style={styles.centerLogo}>
-          <Logo size="small" showSubtitle={true} />
+          {/* Centered Brand Logo */}
+          <View style={styles.centerLogo}>
+            <Logo size="small" showSubtitle={true} />
+          </View>
+
+          {/* Header Right Spacer to balance Back button */}
+          <View style={styles.headerSpacer} />
         </View>
-
-        {/* Header Right Spacer to balance Back button */}
-        <View style={styles.headerSpacer} />
-      </View>
+      </TouchableWithoutFeedback>
 
       {/* ══════════════════════════════════════════════════════
           PAGE CONTENT SCROLL
@@ -579,7 +574,7 @@ const ReviewApplicationScreen: React.FC<Props> = ({ navigation, route }) => {
           ref={scrollViewRef}
           contentContainerStyle={styles.scrollContent}
           showsVerticalScrollIndicator={false}
-          keyboardShouldPersistTaps="always"
+          keyboardShouldPersistTaps="handled"
           keyboardDismissMode="none">
           {/* Title & Subtitle */}
           <View style={styles.titleSection}>
@@ -592,7 +587,7 @@ const ReviewApplicationScreen: React.FC<Props> = ({ navigation, route }) => {
           {/* Loading indicator bar */}
           {isLoading && (
             <View style={styles.loadingBanner}>
-              <ActivityIndicator size="small" color="#00875A" />
+              <ActivityIndicator size="small" color={Colors.primary} />
               <Text style={styles.loadingBannerText}>
                 Loading latest application details...
               </Text>
@@ -688,12 +683,12 @@ const ReviewApplicationScreen: React.FC<Props> = ({ navigation, route }) => {
                   <Svg width={13} height={13} viewBox="0 0 24 24" fill="none">
                     <Path
                       d="M11 4H4C2.89543 4 2 4.89543 2 6V20C2 21.1046 2.89543 22 4 22H18C19.1046 22 20 21.1046 20 20V13"
-                      stroke="#00875A"
+                      stroke={Colors.primary}
                       strokeWidth={2}
                     />
                     <Path
                       d="M18.5 2.5C19.3284 1.67157 20.6716 1.67157 21.5 2.5C22.3284 3.32843 22.3284 4.67157 21.5 5.5L12 15L8 16L9 12L18.5 2.5Z"
-                      stroke="#00875A"
+                      stroke={Colors.primary}
                       strokeWidth={2}
                     />
                   </Svg>
@@ -701,7 +696,7 @@ const ReviewApplicationScreen: React.FC<Props> = ({ navigation, route }) => {
                   <Svg width={12} height={12} viewBox="0 0 24 24" fill="none">
                     <Path
                       d="M9 18L15 12L9 6"
-                      stroke="#00875A"
+                      stroke={Colors.primary}
                       strokeWidth={2}
                       strokeLinecap="round"
                     />
@@ -775,14 +770,14 @@ const ReviewApplicationScreen: React.FC<Props> = ({ navigation, route }) => {
                   <Svg width={18} height={18} viewBox="0 0 24 24" fill="none">
                     <Path
                       d="M12 21C16 16.5 19 13.5 19 9.5C19 5.35786 15.866 2 12 2C8.13401 2 5 5.35786 5 9.5C5 13.5 8 16.5 12 21Z"
-                      stroke="#00875A"
+                      stroke={Colors.primary}
                       strokeWidth={1.8}
                     />
                     <Circle
                       cx="12"
                       cy="9"
                       r="3"
-                      stroke="#00875A"
+                      stroke={Colors.primary}
                       strokeWidth={1.8}
                     />
                   </Svg>
@@ -806,12 +801,12 @@ const ReviewApplicationScreen: React.FC<Props> = ({ navigation, route }) => {
                   <Svg width={13} height={13} viewBox="0 0 24 24" fill="none">
                     <Path
                       d="M11 4H4C2.89543 4 2 4.89543 2 6V20C2 21.1046 2.89543 22 4 22H18C19.1046 22 20 21.1046 20 20V13"
-                      stroke="#00875A"
+                      stroke={Colors.primary}
                       strokeWidth={2}
                     />
                     <Path
                       d="M18.5 2.5C19.3284 1.67157 20.6716 1.67157 21.5 2.5C22.3284 3.32843 22.3284 4.67157 21.5 5.5L12 15L8 16L9 12L18.5 2.5Z"
-                      stroke="#00875A"
+                      stroke={Colors.primary}
                       strokeWidth={2}
                     />
                   </Svg>
@@ -819,7 +814,7 @@ const ReviewApplicationScreen: React.FC<Props> = ({ navigation, route }) => {
                   <Svg width={12} height={12} viewBox="0 0 24 24" fill="none">
                     <Path
                       d="M9 18L15 12L9 6"
-                      stroke="#00875A"
+                      stroke={Colors.primary}
                       strokeWidth={2}
                       strokeLinecap="round"
                     />
@@ -906,12 +901,12 @@ const ReviewApplicationScreen: React.FC<Props> = ({ navigation, route }) => {
                   <Svg width={13} height={13} viewBox="0 0 24 24" fill="none">
                     <Path
                       d="M11 4H4C2.89543 4 2 4.89543 2 6V20C2 21.1046 2.89543 22 4 22H18C19.1046 22 20 21.1046 20 20V13"
-                      stroke="#00875A"
+                      stroke={Colors.primary}
                       strokeWidth={2}
                     />
                     <Path
                       d="M18.5 2.5C19.3284 1.67157 20.6716 1.67157 21.5 2.5C22.3284 3.32843 22.3284 4.67157 21.5 5.5L12 15L8 16L9 12L18.5 2.5Z"
-                      stroke="#00875A"
+                      stroke={Colors.primary}
                       strokeWidth={2}
                     />
                   </Svg>
@@ -919,7 +914,7 @@ const ReviewApplicationScreen: React.FC<Props> = ({ navigation, route }) => {
                   <Svg width={12} height={12} viewBox="0 0 24 24" fill="none">
                     <Path
                       d="M9 18L15 12L9 6"
-                      stroke="#00875A"
+                      stroke={Colors.primary}
                       strokeWidth={2}
                       strokeLinecap="round"
                     />
@@ -969,12 +964,12 @@ const ReviewApplicationScreen: React.FC<Props> = ({ navigation, route }) => {
                       width="20"
                       height="14"
                       rx="3"
-                      stroke="#00875A"
+                      stroke={Colors.primary}
                       strokeWidth={1.8}
                     />
                     <Path
                       d="M16 7V5C16 3.89543 15.1046 3 14 3H10C8.89543 3 8 3.89543 8 5V7"
-                      stroke="#00875A"
+                      stroke={Colors.primary}
                       strokeWidth={1.8}
                     />
                   </Svg>
@@ -998,12 +993,12 @@ const ReviewApplicationScreen: React.FC<Props> = ({ navigation, route }) => {
                   <Svg width={13} height={13} viewBox="0 0 24 24" fill="none">
                     <Path
                       d="M11 4H4C2.89543 4 2 4.89543 2 6V20C2 21.1046 2.89543 22 4 22H18C19.1046 22 20 21.1046 20 20V13"
-                      stroke="#00875A"
+                      stroke={Colors.primary}
                       strokeWidth={2}
                     />
                     <Path
                       d="M18.5 2.5C19.3284 1.67157 20.6716 1.67157 21.5 2.5C22.3284 3.32843 22.3284 4.67157 21.5 5.5L12 15L8 16L9 12L18.5 2.5Z"
-                      stroke="#00875A"
+                      stroke={Colors.primary}
                       strokeWidth={2}
                     />
                   </Svg>
@@ -1011,7 +1006,7 @@ const ReviewApplicationScreen: React.FC<Props> = ({ navigation, route }) => {
                   <Svg width={12} height={12} viewBox="0 0 24 24" fill="none">
                     <Path
                       d="M9 18L15 12L9 6"
-                      stroke="#00875A"
+                      stroke={Colors.primary}
                       strokeWidth={2}
                       strokeLinecap="round"
                     />
@@ -1063,12 +1058,12 @@ const ReviewApplicationScreen: React.FC<Props> = ({ navigation, route }) => {
                   <Svg width={13} height={13} viewBox="0 0 24 24" fill="none">
                     <Path
                       d="M11 4H4C2.89543 4 2 4.89543 2 6V20C2 21.1046 2.89543 22 4 22H18C19.1046 22 20 21.1046 20 20V13"
-                      stroke="#00875A"
+                      stroke={Colors.primary}
                       strokeWidth={2}
                     />
                     <Path
                       d="M18.5 2.5C19.3284 1.67157 20.6716 1.67157 21.5 2.5C22.3284 3.32843 22.3284 4.67157 21.5 5.5L12 15L8 16L9 12L18.5 2.5Z"
-                      stroke="#00875A"
+                      stroke={Colors.primary}
                       strokeWidth={2}
                     />
                   </Svg>
@@ -1076,7 +1071,7 @@ const ReviewApplicationScreen: React.FC<Props> = ({ navigation, route }) => {
                   <Svg width={12} height={12} viewBox="0 0 24 24" fill="none">
                     <Path
                       d="M9 18L15 12L9 6"
-                      stroke="#00875A"
+                      stroke={Colors.primary}
                       strokeWidth={2}
                       strokeLinecap="round"
                     />
@@ -1116,12 +1111,12 @@ const ReviewApplicationScreen: React.FC<Props> = ({ navigation, route }) => {
                   <Svg width={18} height={18} viewBox="0 0 24 24" fill="none">
                     <Path
                       d="M12 22S4 18 4 12V5L12 2L20 5V12C20 18 12 22 12 22Z"
-                      stroke="#00875A"
+                      stroke={Colors.primary}
                       strokeWidth={1.8}
                     />
                     <Path
                       d="M9 12L11 14L15 10"
-                      stroke="#00875A"
+                      stroke={Colors.primary}
                       strokeWidth={2}
                       strokeLinecap="round"
                       strokeLinejoin="round"
@@ -1144,12 +1139,12 @@ const ReviewApplicationScreen: React.FC<Props> = ({ navigation, route }) => {
                   <Svg width={13} height={13} viewBox="0 0 24 24" fill="none">
                     <Path
                       d="M11 4H4C2.89543 4 2 4.89543 2 6V20C2 21.1046 2.89543 22 4 22H18C19.1046 22 20 21.1046 20 20V13"
-                      stroke="#00875A"
+                      stroke={Colors.primary}
                       strokeWidth={2}
                     />
                     <Path
                       d="M18.5 2.5C19.3284 1.67157 20.6716 1.67157 21.5 2.5C22.3284 3.32843 22.3284 4.67157 21.5 5.5L12 15L8 16L9 12L18.5 2.5Z"
-                      stroke="#00875A"
+                      stroke={Colors.primary}
                       strokeWidth={2}
                     />
                   </Svg>
@@ -1203,12 +1198,12 @@ const ReviewApplicationScreen: React.FC<Props> = ({ navigation, route }) => {
                     <Svg width={13} height={13} viewBox="0 0 24 24" fill="none" style={styles.editPencilIcon}>
                       <Path
                         d="M11 4H4C2.89543 4 2 4.89543 2 6V20C2 21.1046 2.89543 22 4 22H18C19.1046 22 20 21.1046 20 20V13"
-                        stroke={isDeclaredNameFocused ? '#00875A' : '#94A3B8'}
+                        stroke={isDeclaredNameFocused ? Colors.primary : '#94A3B8'}
                         strokeWidth={1.8}
                       />
                       <Path
                         d="M18.5 2.5C19.3284 1.67157 20.6716 1.67157 21.5 2.5C22.3284 3.32843 22.3284 4.67157 21.5 5.5L12 15L8 16L9 12L18.5 2.5Z"
-                        stroke={isDeclaredNameFocused ? '#00875A' : '#94A3B8'}
+                        stroke={isDeclaredNameFocused ? Colors.primary : '#94A3B8'}
                         strokeWidth={1.8}
                       />
                     </Svg>
@@ -1249,7 +1244,7 @@ const ReviewApplicationScreen: React.FC<Props> = ({ navigation, route }) => {
                   <Svg width={18} height={18} viewBox="0 0 24 24" fill="none">
                     <Path
                       d="M20 21V19C20 16.7909 18.2091 15 16 15H8C5.79086 15 4 16.7909 4 19V21"
-                      stroke={isGuardianFocused ? '#00875A' : '#64748B'}
+                      stroke={isGuardianFocused ? Colors.primary : '#64748B'}
                       strokeWidth={1.8}
                       strokeLinecap="round"
                     />
@@ -1257,7 +1252,7 @@ const ReviewApplicationScreen: React.FC<Props> = ({ navigation, route }) => {
                       cx="12"
                       cy="7"
                       r="4"
-                      stroke={isGuardianFocused ? '#00875A' : '#64748B'}
+                      stroke={isGuardianFocused ? Colors.primary : '#64748B'}
                       strokeWidth={1.8}
                     />
                   </Svg>
@@ -1351,14 +1346,14 @@ const ReviewApplicationScreen: React.FC<Props> = ({ navigation, route }) => {
                   <Svg width={13} height={13} viewBox="0 0 24 24" fill="none">
                     <Path
                       d="M11 4H4C2.89543 4 2 4.89543 2 6V20C2 21.1046 2.89543 22 4 22H18C19.1046 22 20 21.1046 20 20V13"
-                      stroke="#00875A"
+                      stroke={Colors.primary}
                       strokeWidth={2}
                       strokeLinecap="round"
                       strokeLinejoin="round"
                     />
                     <Path
                       d="M18.5 2.5C18.8978 2.10217 19.4374 1.87868 20 1.87868C20.5626 1.87868 21.1022 2.10217 21.5 2.5C21.8978 2.89782 22.1213 3.43739 22.1213 4C22.1213 4.56261 21.8978 5.10217 21.5 5.5L12 15L8 16L9 12L18.5 2.5Z"
-                      stroke="#00875A"
+                      stroke={Colors.primary}
                       strokeWidth={2}
                       strokeLinecap="round"
                       strokeLinejoin="round"
@@ -1459,23 +1454,23 @@ const ReviewApplicationScreen: React.FC<Props> = ({ navigation, route }) => {
                     <Svg width={32} height={32} viewBox="0 0 24 24" fill="none">
                       <Path
                         d="M14 2H6C4.89543 2 4 2.89543 4 4V20C4 21.1046 4.89543 22 6 22H18C19.1046 22 20 21.1046 20 20V8L14 2Z"
-                        fill="#F0FDF4"
-                        stroke="#00875A"
+                        fill={Colors.primaryTint}
+                        stroke={Colors.primary}
                         strokeWidth={1.8}
                         strokeLinecap="round"
                         strokeLinejoin="round"
                       />
                       <Path
                         d="M14 2V8H20"
-                        fill="#DCFCE7"
-                        stroke="#00875A"
+                        fill={Colors.primarySoft}
+                        stroke={Colors.primary}
                         strokeWidth={1.8}
                         strokeLinecap="round"
                         strokeLinejoin="round"
                       />
                       <Path
                         d="M8 13H16M8 17H13"
-                        stroke="#00875A"
+                        stroke={Colors.primary}
                         strokeWidth={1.8}
                         strokeLinecap="round"
                       />
@@ -1586,7 +1581,7 @@ const ReviewApplicationScreen: React.FC<Props> = ({ navigation, route }) => {
               <Svg width={18} height={18} viewBox="0 0 24 24" fill="none">
                 <Path
                   d="M19 12H5M5 12L12 19M5 12L12 5"
-                  stroke="#00875A"
+                  stroke={Colors.primary}
                   strokeWidth={2.2}
                   strokeLinecap="round"
                   strokeLinejoin="round"
@@ -1679,23 +1674,23 @@ const ReviewApplicationScreen: React.FC<Props> = ({ navigation, route }) => {
                 <Svg width={56} height={56} viewBox="0 0 24 24" fill="none">
                   <Path
                     d="M14 2H6C4.89543 2 4 2.89543 4 4V20C4 21.1046 4.89543 22 6 22H18C19.1046 22 20 21.1046 20 20V8L14 2Z"
-                    fill="#F0FDF4"
-                    stroke="#00875A"
+                    fill={Colors.primaryTint}
+                    stroke={Colors.primary}
                     strokeWidth={1.8}
                     strokeLinecap="round"
                     strokeLinejoin="round"
                   />
                   <Path
                     d="M14 2V8H20"
-                    fill="#DCFCE7"
-                    stroke="#00875A"
+                    fill={Colors.primarySoft}
+                    stroke={Colors.primary}
                     strokeWidth={1.8}
                     strokeLinecap="round"
                     strokeLinejoin="round"
                   />
                   <Path
                     d="M8 13H16M8 17H13"
-                    stroke="#00875A"
+                    stroke={Colors.primary}
                     strokeWidth={1.8}
                     strokeLinecap="round"
                   />
@@ -1711,7 +1706,7 @@ const ReviewApplicationScreen: React.FC<Props> = ({ navigation, route }) => {
                 <Svg width={14} height={14} viewBox="0 0 24 24" fill="none">
                   <Path
                     d="M20 6L9 17L4 12"
-                    stroke="#00875A"
+                    stroke={Colors.primary}
                     strokeWidth={2.5}
                     strokeLinecap="round"
                     strokeLinejoin="round"
@@ -1735,7 +1730,7 @@ const ReviewApplicationScreen: React.FC<Props> = ({ navigation, route }) => {
                 </View>
                 <View style={styles.docModalDetailRow}>
                   <Text style={styles.docModalDetailLabel}>Status</Text>
-                  <Text style={[styles.docModalDetailVal, { color: '#00875A' }]}>
+                  <Text style={[styles.docModalDetailVal, { color: Colors.primary }]}>
                     Verified
                   </Text>
                 </View>
@@ -1762,12 +1757,12 @@ const ReviewApplicationScreen: React.FC<Props> = ({ navigation, route }) => {
         showAppId={false}
         showMessage={false}
         showStatusPill={false}
-        buttonText="OK"
+        buttonText="Go to Home"
         showButtonArrow={false}
         autoDismissMs={3000}
-        onPrimaryAction={handleSignOutAfterSubmission}
-        onGoToDashboard={handleSignOutAfterSubmission}
-        onClose={handleSignOutAfterSubmission}
+        onPrimaryAction={handleReturnHomeAfterSubmission}
+        onGoToDashboard={handleReturnHomeAfterSubmission}
+        onClose={handleReturnHomeAfterSubmission}
       />
     </SafeAreaView>
   );
@@ -1803,7 +1798,7 @@ const styles = StyleSheet.create({
   backText: {
     fontSize: 14.5,
     fontWeight: '600',
-    color: '#00875A',
+    color: Colors.primary,
   },
   centerLogo: {
     alignItems: 'center',
@@ -1844,9 +1839,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    backgroundColor: '#ECFDF5',
+    backgroundColor: Colors.primaryTint,
     borderWidth: 1,
-    borderColor: '#A7F3D0',
+    borderColor: Colors.primaryBorder,
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderRadius: 8,
@@ -1854,7 +1849,7 @@ const styles = StyleSheet.create({
   },
   loadingBannerText: {
     fontSize: 12.5,
-    color: '#065F46',
+    color: Colors.primaryDark,
     fontWeight: '500',
   },
 
@@ -1887,7 +1882,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   iconBoxGreen: {
-    backgroundColor: '#D1FAE5',
+    backgroundColor: Colors.primarySoft,
   },
   iconBoxBlue: {
     backgroundColor: '#E0F2FE',
@@ -1902,7 +1897,7 @@ const styles = StyleSheet.create({
   submittedBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#D1FAE5',
+    backgroundColor: Colors.primarySoft,
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 14,
@@ -1911,7 +1906,7 @@ const styles = StyleSheet.create({
   submittedBadgeText: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#00875A',
+    color: Colors.primary,
   },
   rejectedBadge: {
     backgroundColor: '#FEE2E2',
@@ -1984,7 +1979,7 @@ const styles = StyleSheet.create({
   editText: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#00875A',
+    color: Colors.primary,
   },
 
   // Details Grid
@@ -2044,9 +2039,9 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   declaredNameInputWrapperFocused: {
-    borderColor: '#00875A',
+    borderColor: Colors.primary,
     backgroundColor: '#FFFFFF',
-    shadowColor: '#00875A',
+    shadowColor: Colors.primary,
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.15,
     shadowRadius: 3,
@@ -2121,9 +2116,9 @@ const styles = StyleSheet.create({
     height: 48,
   },
   guardianInputWrapperFocused: {
-    borderColor: '#00875A',
+    borderColor: Colors.primary,
     backgroundColor: '#FFFFFF',
-    shadowColor: '#00875A',
+    shadowColor: Colors.primary,
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.15,
     shadowRadius: 3,
@@ -2227,7 +2222,7 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 8,
-    backgroundColor: '#F0FDF4',
+    backgroundColor: Colors.primaryTint,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -2236,12 +2231,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: 4,
-    backgroundColor: '#DCFCE7',
+    backgroundColor: Colors.primarySoft,
   },
   fileFormatText: {
     fontSize: 9.5,
     fontWeight: '700',
-    color: '#00875A',
+    color: Colors.primary,
     letterSpacing: 0.3,
   },
   previewImageContainer: {
@@ -2266,7 +2261,7 @@ const styles = StyleSheet.create({
     width: 72,
     height: 72,
     borderRadius: 36,
-    backgroundColor: '#F0FDF4',
+    backgroundColor: Colors.primaryTint,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 12,
@@ -2287,18 +2282,18 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: '#ECFDF5',
+    backgroundColor: Colors.primaryTint,
     paddingHorizontal: 12,
     paddingVertical: 5,
     borderRadius: 20,
     marginTop: 10,
     borderWidth: 1,
-    borderColor: '#A7F3D0',
+    borderColor: Colors.primaryBorder,
   },
   docModalVerifiedText: {
     fontSize: 12,
     fontWeight: '600',
-    color: '#065F46',
+    color: Colors.primaryDark,
   },
   docModalDetailsBox: {
     width: '100%',
@@ -2329,7 +2324,7 @@ const styles = StyleSheet.create({
   },
   docModalCloseAction: {
     marginTop: 18,
-    backgroundColor: '#00875A',
+    backgroundColor: Colors.primary,
     paddingVertical: 11,
     paddingHorizontal: 32,
     borderRadius: 10,
@@ -2472,7 +2467,7 @@ const styles = StyleSheet.create({
     height: 50,
     borderRadius: 12,
     borderWidth: 1.5,
-    borderColor: '#00875A',
+    borderColor: Colors.primary,
     backgroundColor: '#FFFFFF',
     flexDirection: 'row',
     alignItems: 'center',
@@ -2482,18 +2477,18 @@ const styles = StyleSheet.create({
   secondaryButtonText: {
     fontSize: 14.5,
     fontWeight: '600',
-    color: '#00875A',
+    color: Colors.primary,
   },
   primaryButton: {
     flex: 0.62,
     height: 50,
-    backgroundColor: '#00875A',
+    backgroundColor: Colors.primary,
     borderRadius: 12,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    shadowColor: '#00875A',
+    shadowColor: Colors.primary,
     shadowOffset: { width: 0, height: 3 },
     shadowOpacity: 0.25,
     shadowRadius: 6,

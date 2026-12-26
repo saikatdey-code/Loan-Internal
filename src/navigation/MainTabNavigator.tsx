@@ -2,6 +2,7 @@
  * MainTabNavigator — 5-tab bottom navigation matching the WEmanipur design:
  * [ Home ] [ Guidelines ] [ Help ] [ Faq ] [ Contact ]
  */
+import { Colors } from '../constants/colors';
 import React from 'react';
 import { View, Text, StyleSheet, Platform } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
@@ -20,7 +21,7 @@ const TabIcon: React.FC<{
   routeName: keyof MainTabParamList;
   focused: boolean;
 }> = ({ routeName, focused }) => {
-  const color = focused ? '#00875A' : '#64748B';
+  const color = focused ? Colors.primary : '#64748B';
 
   switch (routeName) {
     case 'Home':
@@ -29,7 +30,7 @@ const TabIcon: React.FC<{
           <Svg width={22} height={22} viewBox="0 0 24 24" fill="none">
             <Path
               d="M3 9.5L12 3L21 9.5V20C21 20.5523 20.5523 21 20 21H15C14.4477 21 14 20.5523 14 20V15C14 14.4477 13.5523 14 13 14H11C10.4477 14 10 14.4477 10 15V20C10 20.5523 9.55228 21 9 21H4C3.44772 21 3 20.5523 3 20V9.5Z"
-              fill={focused ? '#00875A' : 'none'}
+              fill={focused ? Colors.primary : 'none'}
               stroke={color}
               strokeWidth={focused ? 1.5 : 2}
               strokeLinejoin="round"
@@ -180,7 +181,7 @@ const MainTabNavigator: React.FC = () => {
       initialRouteName="Home"
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: '#00875A',
+        tabBarActiveTintColor: Colors.primary,
         tabBarInactiveTintColor: '#64748B',
         tabBarStyle: styles.tabBar,
         tabBarItemStyle: styles.tabItem,
@@ -261,7 +262,7 @@ const styles = StyleSheet.create({
   },
   tabLabelFocused: {
     fontWeight: '700',
-    color: '#00875A',
+    color: Colors.primary,
   },
   tabLabelUnfocused: {
     fontWeight: '500',
@@ -270,7 +271,7 @@ const styles = StyleSheet.create({
   activeIndicator: {
     width: 16,
     height: 2.5,
-    backgroundColor: '#00875A',
+    backgroundColor: Colors.primary,
     borderRadius: 2,
     marginTop: 2,
   },

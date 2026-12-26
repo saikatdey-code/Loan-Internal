@@ -6,6 +6,7 @@
  * - "Use Verified Sample Photo" (Passport portrait asset)
  * - Auto-reduces photo to 45 - 49 KB (max 50 KB) while preserving high image quality
  */
+import { Colors } from '../constants/colors';
 import Modal from './AccountModal';
 import React, {useState} from 'react';
 import {
@@ -253,12 +254,12 @@ const PhotoUploadModal: React.FC<PhotoUploadModalProps> = ({
               <Svg width={22} height={22} viewBox="0 0 24 24" fill="none">
                 <Path
                   d="M23 19C23 20.1046 22.1046 21 21 21H3C1.89543 21 1 20.1046 1 19V8C1 6.89543 1.89543 6 3 6H7L9 3H15L17 6H21C22.1046 6 23 6.89543 23 8V19Z"
-                  stroke="#00875A"
+                  stroke={Colors.primary}
                   strokeWidth={2}
                   strokeLinecap="round"
                   strokeLinejoin="round"
                 />
-                <Circle cx="12" cy="13" r="4" stroke="#00875A" strokeWidth={2} />
+                <Circle cx="12" cy="13" r="4" stroke={Colors.primary} strokeWidth={2} />
               </Svg>
             </View>
             <View style={styles.optionTextContainer}>
@@ -409,7 +410,7 @@ const styles = StyleSheet.create({
     marginRight: 14,
   },
   iconGreen: {
-    backgroundColor: '#ECFDF5',
+    backgroundColor: Colors.primaryTint,
   },
   iconBlue: {
     backgroundColor: '#EFF6FF',

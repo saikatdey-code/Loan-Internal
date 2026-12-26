@@ -1,6 +1,6 @@
 /**
  * Loan API Services
- * Endpoints for fetching unauthenticated loan details and submitting personal information.
+ * Existing loan retrieval and authenticated admin application submissions.
  */
 import {Platform} from 'react-native';
 import apiClient from './client';
@@ -59,7 +59,7 @@ export interface UpdatePersonalDetailsPayload {
   loanId: string;
   name: string;
   dob: string; // YYYY-MM-DD
-  gender: string; // MALE, FEMALE, OTHER
+  email: string;
   category: string; // General, ST, SC, OBC
   phone: string;
   photo?: {
@@ -91,14 +91,14 @@ export const getLoanDetailsUnauth = async (
 /**
  * Submit / Update personal details (multipart/form-data)
  */
-export const updatePersonalDetailsUnauth = async (
+export const updatePersonalDetails = async (
   payload: UpdatePersonalDetailsPayload,
 ): Promise<UpdatePersonalDetailsResponse> => {
   const formData = new FormData();
   formData.append('loanId', payload.loanId);
   formData.append('name', payload.name);
   formData.append('dob', payload.dob);
-  formData.append('gender', payload.gender);
+  formData.append('email', payload.email);
   formData.append('category', payload.category);
   formData.append('phone', payload.phone);
 
@@ -118,7 +118,7 @@ export const updatePersonalDetailsUnauth = async (
   }
 
   const response = await apiClient.post<UpdatePersonalDetailsResponse>(
-    API_ENDPOINTS.LOAN_PERSONAL_DETAILS_UNAUTH,
+    API_ENDPOINTS.APP_LOAN_PERSONAL_DETAILS,
     formData,
     {
       headers: {
@@ -155,7 +155,7 @@ export interface SubmitSHGResponse {
 
 /**
  * Submit SHG details (multipart/form-data)
- * POST /api/loan/shg
+ * POST /api/app-loan/shg
  */
 export const submitSHGDetails = async (
   payload: SubmitSHGPayload,
@@ -208,42 +208,12 @@ export const submitSHGDetails = async (
     }
   }
 
-  try {
-    const response = await apiClient.post<SubmitSHGResponse>(
-      API_ENDPOINTS.LOAN_SHG,
-      formData,
-      {
-        headers: {
-          'Content-Type': 'multipart/form-data',
-        },
-      },
-    );
-
-    return response.data;
-  } catch (err: any) {
-    // If backend in local development is listening on localhost:3000
-    if (__DEV__ && (err?.code === 'ERR_NETWORK' || err?.response?.status === 404)) {
-      try {
-        const localHostUrl =
-          Platform.OS === 'android'
-            ? 'http://10.0.2.2:3000/api/loan/shg'
-            : 'http://localhost:3000/api/loan/shg';
-        const localResponse = await apiClient.post<SubmitSHGResponse>(
-          localHostUrl,
-          formData,
-          {
-            headers: {
-              'Content-Type': 'multipart/form-data',
-            },
-          },
-        );
-        return localResponse.data;
-      } catch {
-        throw err;
-      }
-    }
-    throw err;
-  }
+  const response = await apiClient.post<SubmitSHGResponse>(
+    API_ENDPOINTS.APP_LOAN_SHG,
+    formData,
+    {headers: {'Content-Type': 'multipart/form-data'}},
+  );
+  return response.data;
 };
 
 export interface SubmitAddressPayload {
@@ -260,37 +230,16 @@ export interface SubmitAddressResponse {
 }
 
 /**
- * Submit address details (POST /api/loan/address-details)
+ * Submit address details (POST /api/app-loan/address-details)
  */
 export const submitAddressDetails = async (
   payload: SubmitAddressPayload,
 ): Promise<SubmitAddressResponse> => {
-  try {
-    const response = await apiClient.post<SubmitAddressResponse>(
-      API_ENDPOINTS.LOAN_ADDRESS_DETAILS,
-      payload,
-    );
-
-    return response.data;
-  } catch (err: any) {
-    // If backend in local development is listening on localhost:3000
-    if (__DEV__ && (err?.code === 'ERR_NETWORK' || err?.response?.status === 404)) {
-      try {
-        const localHostUrl =
-          Platform.OS === 'android'
-            ? 'http://10.0.2.2:3000/api/loan/address-details'
-            : 'http://localhost:3000/api/loan/address-details';
-        const localResponse = await apiClient.post<SubmitAddressResponse>(
-          localHostUrl,
-          payload,
-        );
-        return localResponse.data;
-      } catch {
-        throw err;
-      }
-    }
-    throw err;
-  }
+  const response = await apiClient.post<SubmitAddressResponse>(
+    API_ENDPOINTS.APP_LOAN_ADDRESS_DETAILS,
+    payload,
+  );
+  return response.data;
 };
 
 export interface SubmitIncomePayload {
@@ -306,37 +255,16 @@ export interface SubmitIncomeResponse {
 }
 
 /**
- * Submit annual family income details (POST /api/loan/details)
+ * Submit annual family income details (POST /api/app-loan/details)
  */
 export const submitIncomeDetails = async (
   payload: SubmitIncomePayload,
 ): Promise<SubmitIncomeResponse> => {
-  try {
-    const response = await apiClient.post<SubmitIncomeResponse>(
-      API_ENDPOINTS.LOAN_DETAILS,
-      payload,
-    );
-
-    return response.data;
-  } catch (err: any) {
-    // If backend in local development is listening on localhost:3000
-    if (__DEV__ && (err?.code === 'ERR_NETWORK' || err?.response?.status === 404)) {
-      try {
-        const localHostUrl =
-          Platform.OS === 'android'
-            ? 'http://10.0.2.2:3000/api/loan/details'
-            : 'http://localhost:3000/api/loan/details';
-        const localResponse = await apiClient.post<SubmitIncomeResponse>(
-          localHostUrl,
-          payload,
-        );
-        return localResponse.data;
-      } catch {
-        throw err;
-      }
-    }
-    throw err;
-  }
+  const response = await apiClient.post<SubmitIncomeResponse>(
+    API_ENDPOINTS.APP_LOAN_DETAILS,
+    payload,
+  );
+  return response.data;
 };
 
 export interface OccupationItem {
@@ -390,35 +318,16 @@ export interface SubmitEconomicActivityResponse {
 }
 
 /**
- * Submit economic activity details (POST /api/loan/details)
+ * Submit economic activity details (POST /api/app-loan/details)
  */
 export const submitEconomicActivityDetails = async (
   payload: SubmitEconomicActivityPayload,
 ): Promise<SubmitEconomicActivityResponse> => {
-  try {
-    const response = await apiClient.post<SubmitEconomicActivityResponse>(
-      API_ENDPOINTS.LOAN_DETAILS,
-      payload,
-    );
-    return response.data;
-  } catch (err: any) {
-    if (__DEV__ && (err?.code === 'ERR_NETWORK' || err?.response?.status === 404)) {
-      try {
-        const localHostUrl =
-          Platform.OS === 'android'
-            ? 'http://10.0.2.2:3000/api/loan/details'
-            : 'http://localhost:3000/api/loan/details';
-        const localResponse = await apiClient.post<SubmitEconomicActivityResponse>(
-          localHostUrl,
-          payload,
-        );
-        return localResponse.data;
-      } catch {
-        throw err;
-      }
-    }
-    throw err;
-  }
+  const response = await apiClient.post<SubmitEconomicActivityResponse>(
+    API_ENDPOINTS.APP_LOAN_DETAILS,
+    payload,
+  );
+  return response.data;
 };
 
 /**
@@ -464,35 +373,16 @@ export interface SubmitDeclarationResponse {
 }
 
 /**
- * Submit declaration details and finalize application (POST /api/loan/details)
+ * Submit declaration details and finalize application (POST /api/app-loan/details)
  */
 export const submitDeclarationDetails = async (
   payload: SubmitDeclarationPayload,
 ): Promise<SubmitDeclarationResponse> => {
-  try {
-    const response = await apiClient.post<SubmitDeclarationResponse>(
-      API_ENDPOINTS.LOAN_DETAILS,
-      payload,
-    );
-    return response.data;
-  } catch (err: any) {
-    if (__DEV__ && (err?.code === 'ERR_NETWORK' || err?.response?.status === 404)) {
-      try {
-        const localHostUrl =
-          Platform.OS === 'android'
-            ? 'http://10.0.2.2:3000/api/loan/details'
-            : 'http://localhost:3000/api/loan/details';
-        const localResponse = await apiClient.post<SubmitDeclarationResponse>(
-          localHostUrl,
-          payload,
-        );
-        return localResponse.data;
-      } catch {
-        throw err;
-      }
-    }
-    throw err;
-  }
+  const response = await apiClient.post<SubmitDeclarationResponse>(
+    API_ENDPOINTS.APP_LOAN_DETAILS,
+    payload,
+  );
+  return response.data;
 };
 
 

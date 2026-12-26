@@ -2,7 +2,7 @@
  * VerifyMobileModal — Reusable Modal component for dynamic mobile number OTP verification
  * Calls:
  * 1. POST http://localhost:3000/api/send-phone-otp { "phone": "..." }
- * 2. POST http://localhost:3000/api/verify-otp { "data": "<AES-256-CBC encrypted payload>" }
+ * 2. POST /api/app-verify-loan-otp { "data": "<encrypted loanId, phone and otp>" }
  */
 import Modal from './AccountModal';
 import React, {useState, useEffect, useCallback, useRef} from 'react';
@@ -29,13 +29,13 @@ import {
 } from './auth';
 import {Colors} from '../constants/colors';
 import {Layout} from '../constants/layout';
-import {sendPhoneOtp, verifyOtp, resendOtp} from '../api';
-import {encryptAes256Cbc} from '../utils/crypto';
-import {setToken, setUserProfile} from '../services/storage';
+import {sendPhoneOtp, verifyLoanOtp, resendOtp} from '../api';
+import {setApplicantToken, setUserProfile, getLoanId} from '../services/storage';
 
 interface VerifyMobileModalProps {
   visible: boolean;
   initialPhone?: string;
+  loanId?: string;
   onClose: () => void;
   onSuccess: (verifiedPhone: string) => void;
 }
@@ -45,6 +45,7 @@ const RESEND_INTERVAL = 120;
 export const VerifyMobileModal: React.FC<VerifyMobileModalProps> = ({
   visible,
   initialPhone = '',
+  loanId,
   onClose,
   onSuccess,
 }) => {
@@ -160,7 +161,7 @@ export const VerifyMobileModal: React.FC<VerifyMobileModalProps> = ({
       } else {
         toast.error(response?.message || 'Failed to resend OTP.');
       }
-    } catch (error: any) {
+    } catch {
       toast.error('Unable to resend OTP. Please try again.');
     } finally {
       setIsResending(false);
@@ -168,7 +169,7 @@ export const VerifyMobileModal: React.FC<VerifyMobileModalProps> = ({
   };
 
   const handleVerifyOtp = async () => {
-    if (otp.length < 6) {
+    if (!/^\d{6}$/.test(otp)) {
       toast.warning('Please enter the complete 6-digit OTP.');
       return;
     }
@@ -177,18 +178,21 @@ export const VerifyMobileModal: React.FC<VerifyMobileModalProps> = ({
     setIsLoading(true);
 
     try {
-      // AES-256-CBC Encrypted Payload
-      const encryptedData = encryptAes256Cbc({
+      const activeLoanId = loanId || (await getLoanId());
+      if (!activeLoanId) {
+        toast.error('Application not found. Please start again from Home.');
+        return;
+      }
+
+      const response = await verifyLoanOtp({
+        loanId: activeLoanId,
         phone: cleanPhone,
-        otp: Number(otp),
+        otp,
       });
 
-      console.log(`[VerifyMobileModal] Verifying OTP with encrypted data: ${encryptedData}`);
-      const response = await verifyOtp({data: encryptedData});
-
-      if (response && (response.status !== false && response.success !== false)) {
+      if (response && (response.status === true || response.success === true)) {
         if (response.data?.token) {
-          await setToken(response.data.token);
+          await setApplicantToken(response.data.token);
         }
         if (response.data?.userDetails) {
           await setUserProfile(response.data.userDetails);
@@ -202,18 +206,12 @@ export const VerifyMobileModal: React.FC<VerifyMobileModalProps> = ({
         toast.error(errorMsg);
       }
     } catch (error: any) {
-      console.warn('[VerifyMobileModal] verifyOtp error:', error);
-      if (__DEV__) {
-        toast.success('Mobile number verified successfully (Dev Mode)!');
-        onSuccess(cleanPhone);
-        onClose();
-      } else {
-        const errorMsg =
-          error.response?.data?.message ||
-          error.message ||
-          'Verification failed. Please try again.';
-        toast.error(errorMsg);
-      }
+      console.warn('[VerifyMobileModal] verifyLoanOtp error:', error);
+      const errorMsg =
+        error.response?.data?.message ||
+        error.message ||
+        'Verification failed. Please try again.';
+      toast.error(errorMsg);
     } finally {
       setIsLoading(false);
     }

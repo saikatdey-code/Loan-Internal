@@ -3,12 +3,13 @@
  * Features:
  * - Slide-in panel from left with smooth animated transition
  * - WEmanipur brand header with close (✕) button
- * - User profile card: "Signed in as [User Name] · Applicant Portal"
+ * - User profile card: "Signed in as [User Name] · Admin Portal"
  * - Navigation links: Dashboard (active), Notification
  * - "Need assistance?" support card with 1800 number, email, hours & "Get Help →"
  * - Dev / Temp Tool: Delete User via POST /api/user/frontend-delete with Bearer Auth Token
  * - "Sign Out" button at the bottom
  */
+import { Colors } from '../constants/colors';
 import Modal from './AccountModal';
 import React, { useEffect, useRef, useState } from 'react';
 import {
@@ -34,7 +35,7 @@ import { deleteUser } from '../api';
 import { getAssistanceData, AssistanceData } from '../api/assistance';
 import {
   getToken,
-  getUserProfile,
+  getAdminProfile,
   clearAll,
   getStoredAssistanceData,
   setStoredAssistanceData,
@@ -73,7 +74,7 @@ const AppDrawer: React.FC<AppDrawerProps> = ({
         speed: 18,
       }).start();
 
-      getUserProfile<any>()
+      getAdminProfile()
         .then(profile => {
           if (profile?.name) {
             setProfileName(profile.name);
@@ -363,22 +364,22 @@ const AppDrawer: React.FC<AppDrawerProps> = ({
                 <Svg width={20} height={20} viewBox="0 0 24 24" fill="none">
                   <Path
                     d="M20 21V19C20 16.7909 18.2091 15 16 15H8C5.79086 15 4 16.7909 4 19V21"
-                    stroke="#00875A"
+                    stroke={Colors.primary}
                     strokeWidth={1.8}
                     strokeLinecap="round"
                   />
-                  <Circle cx="12" cy="7" r="4" stroke="#00875A" strokeWidth={1.8} />
+                  <Circle cx="12" cy="7" r="4" stroke={Colors.primary} strokeWidth={1.8} />
                 </Svg>
               </View>
               <View style={styles.userInfo}>
                 <Text style={styles.signedInLabel}>Signed in as</Text>
                 <Text style={styles.userName}>{profileName}</Text>
-                <Text style={styles.portalTag}>Applicant Portal</Text>
+                <Text style={styles.portalTag}>Admin Portal</Text>
               </View>
               <Svg width={14} height={14} viewBox="0 0 24 24" fill="none">
                 <Path
                   d="M9 18L15 12L9 6"
-                  stroke="#00875A"
+                  stroke={Colors.primary}
                   strokeWidth={2}
                   strokeLinecap="round"
                 />
@@ -401,7 +402,7 @@ const AppDrawer: React.FC<AppDrawerProps> = ({
                       width="7"
                       height="7"
                       rx="1.5"
-                      stroke="#00875A"
+                      stroke={Colors.primary}
                       strokeWidth={2}
                     />
                     <Rect
@@ -410,7 +411,7 @@ const AppDrawer: React.FC<AppDrawerProps> = ({
                       width="7"
                       height="7"
                       rx="1.5"
-                      stroke="#00875A"
+                      stroke={Colors.primary}
                       strokeWidth={2}
                     />
                     <Rect
@@ -419,7 +420,7 @@ const AppDrawer: React.FC<AppDrawerProps> = ({
                       width="7"
                       height="7"
                       rx="1.5"
-                      stroke="#00875A"
+                      stroke={Colors.primary}
                       strokeWidth={2}
                     />
                     <Rect
@@ -428,7 +429,7 @@ const AppDrawer: React.FC<AppDrawerProps> = ({
                       width="7"
                       height="7"
                       rx="1.5"
-                      stroke="#00875A"
+                      stroke={Colors.primary}
                       strokeWidth={2}
                     />
                   </Svg>
@@ -437,7 +438,7 @@ const AppDrawer: React.FC<AppDrawerProps> = ({
                 <Svg width={14} height={14} viewBox="0 0 24 24" fill="none">
                   <Path
                     d="M9 18L15 12L9 6"
-                    stroke="#00875A"
+                    stroke={Colors.primary}
                     strokeWidth={2}
                     strokeLinecap="round"
                   />
@@ -454,7 +455,7 @@ const AppDrawer: React.FC<AppDrawerProps> = ({
                   <Svg width={18} height={18} viewBox="0 0 24 24" fill="none">
                     <Path
                       d="M3 18V12C3 7.02944 7.02944 3 12 3C16.9706 3 21 7.02944 21 12V18"
-                      stroke="#00875A"
+                      stroke={Colors.primary}
                       strokeWidth={1.8}
                       strokeLinecap="round"
                     />
@@ -464,8 +465,8 @@ const AppDrawer: React.FC<AppDrawerProps> = ({
                       width="4"
                       height="7"
                       rx="2"
-                      fill="#D1FAE5"
-                      stroke="#00875A"
+                      fill={Colors.primarySoft}
+                      stroke={Colors.primary}
                       strokeWidth={1.5}
                     />
                     <Rect
@@ -474,8 +475,8 @@ const AppDrawer: React.FC<AppDrawerProps> = ({
                       width="4"
                       height="7"
                       rx="2"
-                      fill="#D1FAE5"
-                      stroke="#00875A"
+                      fill={Colors.primarySoft}
+                      stroke={Colors.primary}
                       strokeWidth={1.5}
                     />
                   </Svg>
@@ -494,7 +495,7 @@ const AppDrawer: React.FC<AppDrawerProps> = ({
                   <Svg width={14} height={14} viewBox="0 0 24 24" fill="none">
                     <Path
                       d="M22 16.92V19.92C22 20.48 21.54 20.94 20.98 20.92C10.5 20.38 2.08 11.96 1.54 1.48C1.52 0.92 1.98 0.46 2.54 0.46H5.54C6.04 0.46 6.46 0.84 6.52 1.34C6.64 2.34 6.88 3.32 7.24 4.24C7.38 4.6 7.28 5.02 6.98 5.28L5.5 6.76C7.2 10.14 9.94 12.88 13.32 14.58L14.8 13.1C15.06 12.8 15.48 12.7 15.84 12.84C16.76 13.2 17.74 13.44 18.74 13.56C19.24 13.62 19.62 14.04 19.62 14.54V17.54"
-                      stroke="#00875A"
+                      stroke={Colors.primary}
                       strokeWidth={1.8}
                     />
                   </Svg>
@@ -512,12 +513,12 @@ const AppDrawer: React.FC<AppDrawerProps> = ({
                       width="20"
                       height="16"
                       rx="3"
-                      stroke="#00875A"
+                      stroke={Colors.primary}
                       strokeWidth={1.8}
                     />
                     <Path
                       d="M2 7L12 13L22 7"
-                      stroke="#00875A"
+                      stroke={Colors.primary}
                       strokeWidth={1.8}
                     />
                   </Svg>
@@ -526,8 +527,8 @@ const AppDrawer: React.FC<AppDrawerProps> = ({
 
                 <View style={styles.supportRow}>
                   <Svg width={14} height={14} viewBox="0 0 24 24" fill="none">
-                    <Circle cx="12" cy="12" r="10" stroke="#00875A" strokeWidth={1.8} />
-                    <Path d="M12 6V12L16 14" stroke="#00875A" strokeWidth={1.8} />
+                    <Circle cx="12" cy="12" r="10" stroke={Colors.primary} strokeWidth={1.8} />
+                    <Path d="M12 6V12L16 14" stroke={Colors.primary} strokeWidth={1.8} />
                   </Svg>
                   <Text style={styles.supportText}>{assistanceTiming}</Text>
                 </View>
@@ -544,7 +545,7 @@ const AppDrawer: React.FC<AppDrawerProps> = ({
                 <Svg width={14} height={14} viewBox="0 0 24 24" fill="none">
                   <Path
                     d="M5 12H19M19 12L12 5M19 12L12 19"
-                    stroke="#00875A"
+                    stroke={Colors.primary}
                     strokeWidth={2.2}
                     strokeLinecap="round"
                     strokeLinejoin="round"
@@ -693,7 +694,7 @@ const styles = StyleSheet.create({
   userCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#EFF8F3',
+    backgroundColor: Colors.primaryTint,
     borderRadius: 14,
     padding: 12,
     marginTop: 16,
@@ -703,7 +704,7 @@ const styles = StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: 19,
-    backgroundColor: '#D1FAE5',
+    backgroundColor: Colors.primarySoft,
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: 10,
@@ -737,9 +738,9 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
   },
   navItemActive: {
-    backgroundColor: '#F0FDF4',
+    backgroundColor: Colors.primaryTint,
     borderWidth: 1,
-    borderColor: '#B6E3CB',
+    borderColor: Colors.primaryBorder,
   },
   navItemLeft: {
     flexDirection: 'row',
@@ -754,7 +755,7 @@ const styles = StyleSheet.create({
   navTextActive: {
     fontSize: 14,
     fontWeight: '700',
-    color: '#00875A',
+    color: Colors.primary,
   },
   supportCard: {
     backgroundColor: '#FFFFFF',
@@ -774,7 +775,7 @@ const styles = StyleSheet.create({
     width: 32,
     height: 32,
     borderRadius: 8,
-    backgroundColor: '#D1FAE5',
+    backgroundColor: Colors.primarySoft,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -812,7 +813,7 @@ const styles = StyleSheet.create({
   getHelpText: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#00875A',
+    color: Colors.primary,
   },
   // Temporary Dev Section
   tempSection: {

@@ -1,5 +1,5 @@
 /**
- * SuccessBadge — Large green circular badge with white checkmark and radiating rays.
+ * SuccessBadge — Large indigo circular badge with white checkmark and radiating rays.
  * Used on the "Login Successful" screen matching the design.
  */
 import React, {useEffect, useRef} from 'react';
@@ -48,7 +48,7 @@ const SuccessBadge: React.FC<SuccessBadgeProps> = ({size = 110}) => {
         }}>
         <Svg width={size} height={size} viewBox="0 0 100 100">
           {/* Radiating Rays */}
-          <G stroke="#6EE7B7" strokeWidth="2.5" strokeLinecap="round">
+          <G stroke={Colors.primaryMuted} strokeWidth="2.5" strokeLinecap="round">
             {rays.map((ray, i) => (
               <Line
                 key={i}
@@ -62,9 +62,9 @@ const SuccessBadge: React.FC<SuccessBadgeProps> = ({size = 110}) => {
           </G>
 
           {/* Soft outer glow ring */}
-          <Circle cx="50" cy="50" r="36" fill="#E6F7ED" />
+          <Circle cx="50" cy="50" r="36" fill={Colors.primaryLight} />
 
-          {/* Main green circle */}
+          {/* Main brand circle */}
           <Circle cx="50" cy="50" r="28" fill={Colors.primary} />
 
           {/* Crisp checkmark */}

@@ -12,6 +12,7 @@
  * - Dual action buttons: "← Back" and "Save & Continue →"
  * - Keyboard-aware scrolling and input visibility
  */
+import { Colors } from '../constants/colors';
 import React, { useState, useRef, useCallback, useEffect } from 'react';
 import {
   View,
@@ -45,7 +46,6 @@ import {
 } from '../services/storage';
 import {
   getOccupations,
-  getLoanList,
   getLoanDetailsAuth,
   submitEconomicActivityDetails,
   SubmitEconomicActivityPayload,
@@ -189,17 +189,6 @@ const EconomicActivityScreen: React.FC<Props> = ({ navigation, route }) => {
             activeId = storedDetails.id;
           }
         }
-        if (isInvalidId(activeId)) {
-          try {
-            const listRes = await getLoanList();
-            if (listRes?.success && listRes.data?.rows?.length > 0) {
-              activeId = listRes.data.rows[0].id;
-              await setLoanId(activeId);
-            }
-          } catch (listErr) {
-            console.warn('[EconomicActivity] Failed to fetch loan list:', listErr);
-          }
-        }
 
         if (activeId && !isInvalidId(activeId)) {
           setLoanId(activeId);
@@ -320,6 +309,11 @@ const EconomicActivityScreen: React.FC<Props> = ({ navigation, route }) => {
         }
       }
 
+      if (isInvalidId(activeLoanId)) {
+        toast.error('Application not found. Please start again from Home.');
+        return;
+      }
+
       const payload: SubmitEconomicActivityPayload = {
         loanId: activeLoanId || '',
         economicActivity: selectedActivityId,
@@ -405,7 +399,7 @@ const EconomicActivityScreen: React.FC<Props> = ({ navigation, route }) => {
             <Svg width={18} height={18} viewBox="0 0 24 24" fill="none">
               <Path
                 d="M19 12H5M5 12L12 19M5 12L12 5"
-                stroke="#00875A"
+                stroke={Colors.primary}
                 strokeWidth={2.2}
                 strokeLinecap="round"
                 strokeLinejoin="round"
@@ -429,7 +423,7 @@ const EconomicActivityScreen: React.FC<Props> = ({ navigation, route }) => {
             <Svg width={16} height={16} viewBox="0 0 24 24" fill="none">
               <Path
                 d="M5 12H19M19 12L12 5M19 12L12 19"
-                stroke="#00875A"
+                stroke={Colors.primary}
                 strokeWidth={2.2}
                 strokeLinecap="round"
                 strokeLinejoin="round"
@@ -470,23 +464,23 @@ const EconomicActivityScreen: React.FC<Props> = ({ navigation, route }) => {
                       width="20"
                       height="14"
                       rx="3"
-                      stroke="#00875A"
+                      stroke={Colors.primary}
                       strokeWidth={2}
                     />
                     <Path
                       d="M16 7V5C16 3.89543 15.1046 3 14 3H10C8.89543 3 8 3.89543 8 5V7"
-                      stroke="#00875A"
+                      stroke={Colors.primary}
                       strokeWidth={2}
                     />
                     <Path
                       d="M12 12V14"
-                      stroke="#00875A"
+                      stroke={Colors.primary}
                       strokeWidth={2}
                       strokeLinecap="round"
                     />
                     <Path
                       d="M2 12H22"
-                      stroke="#00875A"
+                      stroke={Colors.primary}
                       strokeWidth={1.8}
                     />
                   </Svg>
@@ -552,7 +546,7 @@ const EconomicActivityScreen: React.FC<Props> = ({ navigation, route }) => {
                     <Svg width={16} height={16} viewBox="0 0 24 24" fill="none">
                       <Path
                         d="M6 9L12 15L18 9"
-                        stroke="#00875A"
+                        stroke={Colors.primary}
                         strokeWidth={2}
                         strokeLinecap="round"
                       />
@@ -654,7 +648,7 @@ const EconomicActivityScreen: React.FC<Props> = ({ navigation, route }) => {
                   <Svg width={18} height={18} viewBox="0 0 24 24" fill="none">
                     <Path
                       d="M19 12H5M5 12L12 19M5 12L12 5"
-                      stroke="#00875A"
+                      stroke={Colors.primary}
                       strokeWidth={2.2}
                       strokeLinecap="round"
                       strokeLinejoin="round"
@@ -748,7 +742,7 @@ const styles = StyleSheet.create({
   backText: {
     fontSize: 14.5,
     fontWeight: '600',
-    color: '#00875A',
+    color: Colors.primary,
   },
   centerLogo: {
     alignItems: 'center',
@@ -766,7 +760,7 @@ const styles = StyleSheet.create({
   skipText: {
     fontSize: 14.5,
     fontWeight: '600',
-    color: '#00875A',
+    color: Colors.primary,
   },
   headerSpacer: {
     minWidth: 70,
@@ -788,7 +782,7 @@ const styles = StyleSheet.create({
   bannerCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#EFF8F3',
+    backgroundColor: Colors.primaryTint,
     borderRadius: 14,
     padding: 14,
     marginBottom: 16,
@@ -797,7 +791,7 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: '#D1FAE5',
+    backgroundColor: Colors.primarySoft,
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: 12,
@@ -826,12 +820,12 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 14.5,
     fontWeight: '700',
-    color: '#00875A',
+    color: Colors.primary,
   },
   sectionLine: {
     flex: 1,
     height: 1,
-    backgroundColor: '#B6E3CB',
+    backgroundColor: Colors.primaryBorder,
     marginLeft: 10,
   },
 
@@ -946,9 +940,9 @@ const styles = StyleSheet.create({
     borderColor: '#D8DDE1',
   },
   textareaContainerFocused: {
-    borderColor: '#00875A',
+    borderColor: Colors.primary,
     backgroundColor: '#FAFCFA',
-    shadowColor: '#00875A',
+    shadowColor: Colors.primary,
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.1,
     shadowRadius: 3,
@@ -993,7 +987,7 @@ const styles = StyleSheet.create({
     height: 50,
     borderRadius: 12,
     borderWidth: 1.5,
-    borderColor: '#00875A',
+    borderColor: Colors.primary,
     backgroundColor: '#FFFFFF',
     flexDirection: 'row',
     alignItems: 'center',
@@ -1003,18 +997,18 @@ const styles = StyleSheet.create({
   secondaryButtonText: {
     fontSize: 14.5,
     fontWeight: '600',
-    color: '#00875A',
+    color: Colors.primary,
   },
   primaryButton: {
     flex: 0.58,
     height: 50,
-    backgroundColor: '#00875A',
+    backgroundColor: Colors.primary,
     borderRadius: 12,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    shadowColor: '#00875A',
+    shadowColor: Colors.primary,
     shadowOffset: { width: 0, height: 3 },
     shadowOpacity: 0.25,
     shadowRadius: 6,

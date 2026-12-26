@@ -1,5 +1,4 @@
 export {default as LoginScreen} from './LoginScreen';
-export type {LoginStep} from './LoginScreen';
 export {default as LoginMethodScreen} from './LoginMethodScreen';
 export {default as ApplicationLoginScreen} from './ApplicationLoginScreen';
 export type {ApplicationLoginStep} from './ApplicationLoginScreen';

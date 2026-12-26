@@ -71,10 +71,10 @@ const AadhaarAuthScreen: React.FC<Props> = ({navigation, route}) => {
   const [showDigiLocker, setShowDigiLocker] = useState(false);
   const [keyboardHeight, setKeyboardHeight] = useState(0);
 
-  // Ineligible Applicant Modal State (e.g., "Applicant must be female")
+  // Aadhaar verification failure modal state
   const [ineligibleModalVisible, setIneligibleModalVisible] = useState(false);
   const [ineligibleModalMessage, setIneligibleModalMessage] =
-    useState('Applicant must be female');
+    useState('Unable to verify Aadhaar. Please try again.');
 
   const handleIneligibleModalGoBack = useCallback(() => {
     setIneligibleModalVisible(false);
@@ -261,7 +261,7 @@ const AadhaarAuthScreen: React.FC<Props> = ({navigation, route}) => {
           const aadhaarResp = await getAadhaarDetails(finalRedirectUrl);
           console.log('[DigiLocker] redirectUrl response:', aadhaarResp);
 
-          // Check if response indicates ineligible applicant (status: false, "Applicant must be female")
+          // Keep all verification failures in the modal; its content distinguishes eligibility errors.
           const isFailure =
             aadhaarResp &&
             (aadhaarResp.status === false ||
@@ -274,8 +274,8 @@ const AadhaarAuthScreen: React.FC<Props> = ({navigation, route}) => {
             const failMsg =
               aadhaarResp.message ||
               aadhaarResp.data?.message ||
-              'Applicant must be female';
-            console.warn('[DigiLocker] Ineligible applicant response:', failMsg);
+              'Unable to verify Aadhaar. Please try again.';
+            console.warn('[DigiLocker] Aadhaar verification failed:', failMsg);
             setIneligibleModalMessage(failMsg);
             setIneligibleModalVisible(true);
             return;
@@ -334,8 +334,8 @@ const AadhaarAuthScreen: React.FC<Props> = ({navigation, route}) => {
             const failMsg =
               errData.message ||
               errData.data?.message ||
-              'Applicant must be female';
-            console.warn('[DigiLocker] Ineligible applicant in error catch:', failMsg);
+              'Unable to verify Aadhaar. Please try again.';
+            console.warn('[DigiLocker] Aadhaar verification failed in error catch:', failMsg);
             setIneligibleModalMessage(failMsg);
             setIneligibleModalVisible(true);
             return;
@@ -345,28 +345,18 @@ const AadhaarAuthScreen: React.FC<Props> = ({navigation, route}) => {
 
       const activeLoanId =
         candidateId ||
-        route?.params?.loanId ||
-        '961701b5-47bb-4050-9d12-8e553159953e';
+        route?.params?.loanId;
+      if (!activeLoanId) {
+        setIsLoading(false);
+        toast.error('No application was returned by Aadhaar verification. Please try again.');
+        return;
+      }
       let resolvedLoanId = activeLoanId;
       let loanData: any = null;
 
       try {
         console.log(`[DigiLocker] Fetching unauth loan details for applicationNumber / loanId: ${activeLoanId}`);
-        let response = await getLoanDetailsUnauth(activeLoanId);
-
-        // If candidate ID returned data: null, fallback to the verified loan ID
-        if (
-          (!response || !response.data) &&
-          activeLoanId !== '961701b5-47bb-4050-9d12-8e553159953e'
-        ) {
-          console.log(
-            '[DigiLocker] Candidate returned null, fetching verified loan details: 961701b5-47bb-4050-9d12-8e553159953e',
-          );
-          response = await getLoanDetailsUnauth(
-            '961701b5-47bb-4050-9d12-8e553159953e',
-          );
-          resolvedLoanId = '961701b5-47bb-4050-9d12-8e553159953e';
-        }
+        const response = await getLoanDetailsUnauth(activeLoanId);
 
         if (response && response.data) {
           loanData = response.data;
@@ -608,7 +598,7 @@ const AadhaarAuthScreen: React.FC<Props> = ({navigation, route}) => {
         onSuccess={handleDigiLockerSuccess}
       />
 
-      {/* Ineligible Applicant Modal (e.g. "Applicant must be female") */}
+      {/* Aadhaar verification error / eligibility modal */}
       <IneligibleApplicantModal
         visible={ineligibleModalVisible}
         message={ineligibleModalMessage}
@@ -727,7 +717,7 @@ const styles = StyleSheet.create({
     width: 28,
     height: 28,
     borderRadius: 14,
-    backgroundColor: '#E6F4EA',
+    backgroundColor: Colors.primaryLight,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -760,7 +750,7 @@ const styles = StyleSheet.create({
     width: 26,
     height: 26,
     borderRadius: 13,
-    backgroundColor: '#00875A',
+    backgroundColor: Colors.primary,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -785,9 +775,9 @@ const styles = StyleSheet.create({
   consentCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#F0FDF4',
+    backgroundColor: Colors.primaryTint,
     borderWidth: 1.2,
-    borderColor: '#A7F3D0',
+    borderColor: Colors.primaryBorder,
     borderRadius: 12,
     padding: 14,
     gap: 12,
@@ -804,8 +794,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   checkboxSelected: {
-    borderColor: '#00875A',
-    backgroundColor: '#00875A',
+    borderColor: Colors.primary,
+    backgroundColor: Colors.primary,
   },
   consentText: {
     flex: 1,

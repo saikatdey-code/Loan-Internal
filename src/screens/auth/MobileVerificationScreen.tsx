@@ -2,7 +2,7 @@
  * MobileVerificationScreen — Mobile Verification step matching the WEmanipur UI design.
  * Steps:
  * 1. Mobile Number Input + "Send OTP" -> Calls POST http://localhost:3000/api/send-phone-otp
- * 2. 6-Digit OTP Verification + Timer -> Calls POST http://localhost:3000/api/verify-otp
+ * 2. 6-Digit OTP Verification + Timer -> Calls POST /api/app-verify-loan-otp
  * 3. On Success -> Navigates to PersonalInfoScreen with verified mobile number pre-filled!
  */
 import React, {useState, useCallback, useRef, useEffect} from 'react';
@@ -18,11 +18,10 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
-import Svg, {Path, Circle} from 'react-native-svg';
+import Svg, {Path} from 'react-native-svg';
 
 import {Logo, useToast} from '../../components';
 import {
-  AuthHeader,
   PhoneInputField,
   OtpInputBoxes,
   SecurityNoticeCard,
@@ -32,9 +31,8 @@ import {
 } from '../../components/auth';
 import {Colors} from '../../constants/colors';
 import {Layout} from '../../constants/layout';
-import {sendPhoneOtp, verifyOtp, resendOtp} from '../../api';
-import {encryptAes256Cbc} from '../../utils/crypto';
-import {setToken, setUserProfile, getLoanId} from '../../services/storage';
+import {sendPhoneOtp, verifyLoanOtp, resendOtp} from '../../api';
+import {setApplicantToken, setUserProfile, getLoanId} from '../../services/storage';
 import type {RootStackScreenProps} from '../../types/navigation';
 
 type Props = RootStackScreenProps<'MobileVerification'>;
@@ -157,7 +155,7 @@ const MobileVerificationScreen: React.FC<Props> = ({navigation, route}) => {
       } else {
         toast.error(response?.message || 'Failed to resend OTP.');
       }
-    } catch (error: any) {
+    } catch {
       toast.error('Unable to resend OTP. Please try again.');
     } finally {
       setIsResending(false);
@@ -166,7 +164,7 @@ const MobileVerificationScreen: React.FC<Props> = ({navigation, route}) => {
 
   // ─── Step 3: Verify OTP ───────────────────────────────────────
   const handleVerifyOtp = async () => {
-    if (otp.length < 6) {
+    if (!/^\d{6}$/.test(otp)) {
       toast.warning('Please enter the complete 6-digit OTP.');
       return;
     }
@@ -175,28 +173,27 @@ const MobileVerificationScreen: React.FC<Props> = ({navigation, route}) => {
     setIsLoading(true);
 
     try {
-      // AES-256-CBC Encrypted Payload
-      const encryptedData = encryptAes256Cbc({
+      const activeLoanId = route.params?.loanId || (await getLoanId());
+      if (!activeLoanId) {
+        toast.error('Application not found. Please start again from Home.');
+        return;
+      }
+
+      const response = await verifyLoanOtp({
+        loanId: activeLoanId,
         phone: cleanPhone,
-        otp: Number(otp),
+        otp,
       });
 
-      console.log(`[MobileVerificationScreen] Verifying OTP: ${encryptedData}`);
-      const response = await verifyOtp({data: encryptedData});
-
-      if (response && (response.status !== false && response.success !== false)) {
+      if (response && (response.status === true || response.success === true)) {
         if (response.data?.token) {
-          await setToken(response.data.token);
+          await setApplicantToken(response.data.token);
         }
         if (response.data?.userDetails) {
           await setUserProfile(response.data.userDetails);
         }
 
         toast.success(response.message || 'Mobile number verified successfully!');
-
-        const storedId = await getLoanId();
-        const activeLoanId =
-          route.params?.loanId || storedId || '961701b5-47bb-4050-9d12-8e553159953e';
 
         // Proceed to Personal Information screen!
         navigation.navigate('PersonalInfo', {
@@ -210,24 +207,12 @@ const MobileVerificationScreen: React.FC<Props> = ({navigation, route}) => {
         toast.error(errorMsg);
       }
     } catch (error: any) {
-      console.warn('[MobileVerificationScreen] verifyOtp error:', error);
-      if (__DEV__) {
-        toast.success('Mobile number verified successfully (Dev Mode)!');
-        const storedId = await getLoanId();
-        const activeLoanId =
-          route.params?.loanId || storedId || '961701b5-47bb-4050-9d12-8e553159953e';
-        navigation.navigate('PersonalInfo', {
-          loanId: activeLoanId,
-          applicationNumber: route.params?.applicationNumber,
-          verifiedPhone: cleanPhone,
-        });
-      } else {
-        const errorMsg =
-          error.response?.data?.message ||
-          error.message ||
-          'Verification failed. Please try again.';
-        toast.error(errorMsg);
-      }
+      console.warn('[MobileVerificationScreen] verifyLoanOtp error:', error);
+      const errorMsg =
+        error.response?.data?.message ||
+        error.message ||
+        'Verification failed. Please try again.';
+      toast.error(errorMsg);
     } finally {
       setIsLoading(false);
     }
@@ -264,7 +249,7 @@ const MobileVerificationScreen: React.FC<Props> = ({navigation, route}) => {
           <Svg width={18} height={18} viewBox="0 0 24 24" fill="none">
             <Path
               d="M19 12H5M5 12L12 19M5 12L12 5"
-              stroke="#00875A"
+              stroke={Colors.primary}
               strokeWidth={2.2}
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -295,7 +280,7 @@ const MobileVerificationScreen: React.FC<Props> = ({navigation, route}) => {
               <Svg width={22} height={22} viewBox="0 0 24 24" fill="none">
                 <Path
                   d="M22 16.92V19.92C22 20.48 21.54 20.94 20.98 20.92C10.5 20.38 2.08 11.96 1.54 1.48C1.52 0.92 1.98 0.46 2.54 0.46H5.54C6.04 0.46 6.46 0.84 6.52 1.34C6.64 2.34 6.88 3.32 7.24 4.24C7.38 4.6 7.28 5.02 6.98 5.28L5.5 6.76C7.2 10.14 9.94 12.88 13.32 14.58L14.8 13.1C15.06 12.8 15.48 12.7 15.84 12.84C16.76 13.2 17.74 13.44 18.74 13.56C19.24 13.62 19.62 14.04 19.62 14.54V17.54"
-                  stroke="#00875A"
+                  stroke={Colors.primary}
                   strokeWidth={2}
                   strokeLinecap="round"
                   strokeLinejoin="round"
@@ -477,7 +462,7 @@ const styles = StyleSheet.create({
   backText: {
     fontSize: 15,
     fontWeight: '600',
-    color: '#00875A',
+    color: Colors.primary,
   },
   centerLogo: {
     alignItems: 'center',
@@ -497,7 +482,7 @@ const styles = StyleSheet.create({
   bannerCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#E6F4EA',
+    backgroundColor: Colors.primaryLight,
     borderRadius: Layout.borderRadius.xl,
     padding: 14,
     marginBottom: 20,
@@ -511,7 +496,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
-    borderColor: '#A7F3D0',
+    borderColor: Colors.primaryBorder,
   },
   bannerTextWrapper: {
     flex: 1,

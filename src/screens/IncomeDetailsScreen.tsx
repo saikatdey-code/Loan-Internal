@@ -14,6 +14,7 @@
  * - API call: POST /api/loan/details with payload:
  *     { familyIncome, otherFamilyIncome, loanId }
  */
+import { Colors } from '../constants/colors';
 import React, { useState, useCallback, useEffect } from 'react';
 import {
   View,
@@ -43,7 +44,6 @@ import {
   submitIncomeDetails,
   SubmitIncomePayload,
   getLoanDetailsAuth,
-  getLoanList,
 } from '../api/loan';
 import { checkInternetConnection, showNoInternetAlert } from '../utils';
 
@@ -155,23 +155,10 @@ const IncomeDetailsScreen: React.FC<Props> = ({ navigation, route }) => {
             activeId = storedDetails.id;
           }
         }
-        if (isInvalidId(activeId)) {
-          try {
-            const listRes = await getLoanList();
-            if (listRes?.success && listRes.data?.rows?.length > 0) {
-              activeId = listRes.data.rows[0].id;
-              await setLoanId(activeId);
-            }
-          } catch (listErr) {
-            console.warn('[IncomeDetails] Failed to fetch loan list:', listErr);
-          }
-        }
 
-        if (isInvalidId(activeId)) {
-          activeId = '1b268acc-508c-4fca-94ca-a3cd4d23fc47';
+        if (activeId && !isInvalidId(activeId)) {
+          setLoanId(activeId);
         }
-
-        setLoanId(activeId || '1b268acc-508c-4fca-94ca-a3cd4d23fc47');
 
         // 2. Fetch fresh details from API if we have a valid loan ID
         if (activeId && !isInvalidId(activeId)) {
@@ -226,8 +213,11 @@ const IncomeDetailsScreen: React.FC<Props> = ({ navigation, route }) => {
       const activeLoanId =
         loanId ||
         route.params?.loanId ||
-        (await getLoanId()) ||
-        '1b268acc-508c-4fca-94ca-a3cd4d23fc47';
+        (await getLoanId());
+      if (!activeLoanId) {
+        toast.error('Application not found. Please start again from Home.');
+        return;
+      }
 
       const payload: SubmitIncomePayload = {
         familyIncome: selectedIncomeId,
@@ -320,7 +310,7 @@ const IncomeDetailsScreen: React.FC<Props> = ({ navigation, route }) => {
           <Svg width={18} height={18} viewBox="0 0 24 24" fill="none">
             <Path
               d="M19 12H5M5 12L12 19M5 12L12 5"
-              stroke="#00875A"
+              stroke={Colors.primary}
               strokeWidth={2.2}
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -344,7 +334,7 @@ const IncomeDetailsScreen: React.FC<Props> = ({ navigation, route }) => {
           <Svg width={16} height={16} viewBox="0 0 24 24" fill="none">
             <Path
               d="M5 12H19M19 12L12 5M19 12L12 19"
-              stroke="#00875A"
+              stroke={Colors.primary}
               strokeWidth={2.2}
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -369,15 +359,15 @@ const IncomeDetailsScreen: React.FC<Props> = ({ navigation, route }) => {
             <View style={styles.avatarBadge}>
               <Svg width={24} height={24} viewBox="0 0 24 24" fill="none">
                 {/* Stack of Coins Icon */}
-                <Ellipse cx="12" cy="6" rx="8" ry="3" stroke="#00875A" strokeWidth={1.8} />
+                <Ellipse cx="12" cy="6" rx="8" ry="3" stroke={Colors.primary} strokeWidth={1.8} />
                 <Path
                   d="M4 6V12C4 13.6569 7.58172 15 12 15C16.4183 15 20 13.6569 20 12V6"
-                  stroke="#00875A"
+                  stroke={Colors.primary}
                   strokeWidth={1.8}
                 />
                 <Path
                   d="M4 12V18C4 19.6569 7.58172 21 12 21C16.4183 21 20 19.6569 20 18V12"
-                  stroke="#00875A"
+                  stroke={Colors.primary}
                   strokeWidth={1.8}
                 />
               </Svg>
@@ -444,17 +434,17 @@ const IncomeDetailsScreen: React.FC<Props> = ({ navigation, route }) => {
                         cy="6"
                         rx="7"
                         ry="2.5"
-                        stroke="#00875A"
+                        stroke={Colors.primary}
                         strokeWidth={1.7}
                       />
                       <Path
                         d="M5 6V11C5 12.38 8.13 13.5 12 13.5C15.87 13.5 19 12.38 19 11V6"
-                        stroke="#00875A"
+                        stroke={Colors.primary}
                         strokeWidth={1.7}
                       />
                       <Path
                         d="M5 11V16C5 17.38 8.13 18.5 12 18.5C15.87 18.5 19 17.38 19 16V11"
-                        stroke="#00875A"
+                        stroke={Colors.primary}
                         strokeWidth={1.7}
                       />
                     </Svg>
@@ -497,7 +487,7 @@ const IncomeDetailsScreen: React.FC<Props> = ({ navigation, route }) => {
               <Svg width={18} height={18} viewBox="0 0 24 24" fill="none">
                 <Path
                   d="M19 12H5M5 12L12 19M5 12L12 5"
-                  stroke="#00875A"
+                  stroke={Colors.primary}
                   strokeWidth={2.2}
                   strokeLinecap="round"
                   strokeLinejoin="round"
@@ -568,7 +558,7 @@ const styles = StyleSheet.create({
   backText: {
     fontSize: 14.5,
     fontWeight: '600',
-    color: '#00875A',
+    color: Colors.primary,
   },
   centerLogo: {
     alignItems: 'center',
@@ -586,7 +576,7 @@ const styles = StyleSheet.create({
   skipText: {
     fontSize: 14.5,
     fontWeight: '600',
-    color: '#00875A',
+    color: Colors.primary,
   },
   headerSpacer: {
     minWidth: 70,
@@ -605,7 +595,7 @@ const styles = StyleSheet.create({
   bannerCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#EFF8F3',
+    backgroundColor: Colors.primaryTint,
     borderRadius: 14,
     padding: 14,
     marginBottom: 16,
@@ -614,7 +604,7 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: '#D1FAE5',
+    backgroundColor: Colors.primarySoft,
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: 12,
@@ -641,7 +631,7 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 14.5,
     fontWeight: '700',
-    color: '#00875A',
+    color: Colors.primary,
     marginBottom: 4,
   },
   redAsterisk: {
@@ -675,9 +665,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   incomeCardSelected: {
-    borderColor: '#00875A',
-    backgroundColor: '#F0FDF4',
-    shadowColor: '#00875A',
+    borderColor: Colors.primary,
+    backgroundColor: Colors.primaryTint,
+    shadowColor: Colors.primary,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.1,
     shadowRadius: 4,
@@ -716,19 +706,19 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   radioCircleSelected: {
-    borderColor: '#00875A',
+    borderColor: Colors.primary,
   },
   radioInnerDot: {
     width: 9,
     height: 9,
     borderRadius: 4.5,
-    backgroundColor: '#00875A',
+    backgroundColor: Colors.primary,
   },
   cardIconBadge: {
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: '#D1FAE5',
+    backgroundColor: Colors.primarySoft,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 8,
@@ -748,7 +738,7 @@ const styles = StyleSheet.create({
     color: '#0F172A',
   },
   cardAmountTextSelected: {
-    color: '#00875A',
+    color: Colors.primary,
   },
 
   // Info Notice Strip
@@ -796,7 +786,7 @@ const styles = StyleSheet.create({
     height: 50,
     borderRadius: 12,
     borderWidth: 1.5,
-    borderColor: '#00875A',
+    borderColor: Colors.primary,
     backgroundColor: '#FFFFFF',
     flexDirection: 'row',
     alignItems: 'center',
@@ -806,18 +796,18 @@ const styles = StyleSheet.create({
   secondaryButtonText: {
     fontSize: 14.5,
     fontWeight: '600',
-    color: '#00875A',
+    color: Colors.primary,
   },
   primaryButton: {
     flex: 0.58,
     height: 50,
-    backgroundColor: '#00875A',
+    backgroundColor: Colors.primary,
     borderRadius: 12,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    shadowColor: '#00875A',
+    shadowColor: Colors.primary,
     shadowOffset: { width: 0, height: 3 },
     shadowOpacity: 0.25,
     shadowRadius: 6,

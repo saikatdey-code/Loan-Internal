@@ -10,6 +10,7 @@
  * - SHG Bank Passbook Copy upload (required, <= 200 KB)
  * - Multi-part form submission to POST /api/loan/shg
  */
+import { Colors } from '../constants/colors';
 import Modal from '../components/AccountModal';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import {
@@ -338,8 +339,7 @@ const SHGDetailsScreen: React.FC<Props> = ({ navigation, route }) => {
         const activeId =
           paramLoanId ||
           storedLoanId ||
-          storedDetails?.id ||
-          'b69488e4-3d79-4688-b80f-2e01a8a562ba';
+          storedDetails?.id || '';
 
         if (isMounted) {
           setLoanIdState(activeId);
@@ -473,8 +473,11 @@ const SHGDetailsScreen: React.FC<Props> = ({ navigation, route }) => {
       const activeLoanId =
         loanId ||
         route.params?.loanId ||
-        (await getLoanId()) ||
-        'b69488e4-3d79-4688-b80f-2e01a8a562ba';
+        (await getLoanId());
+      if (!activeLoanId) {
+        toast.error('Application not found. Please start again from Home.');
+        return;
+      }
 
       const response = await submitSHGDetails({
         loanId: activeLoanId,
@@ -593,7 +596,7 @@ const SHGDetailsScreen: React.FC<Props> = ({ navigation, route }) => {
             <Svg width={18} height={18} viewBox="0 0 24 24" fill="none">
               <Path
                 d="M19 12H5M5 12L12 19M5 12L12 5"
-                stroke="#00875A"
+                stroke={Colors.primary}
                 strokeWidth={2.2}
                 strokeLinecap="round"
                 strokeLinejoin="round"
@@ -617,7 +620,7 @@ const SHGDetailsScreen: React.FC<Props> = ({ navigation, route }) => {
             <Svg width={16} height={16} viewBox="0 0 24 24" fill="none">
               <Path
                 d="M5 12H19M19 12L12 5M19 12L12 19"
-                stroke="#00875A"
+                stroke={Colors.primary}
                 strokeWidth={2.2}
                 strokeLinecap="round"
                 strokeLinejoin="round"
@@ -928,13 +931,13 @@ const SHGDetailsScreen: React.FC<Props> = ({ navigation, route }) => {
                           width="18"
                           height="18"
                           rx="4"
-                          stroke="#059669"
+                          stroke={Colors.primary}
                           strokeWidth={1.8}
                         />
-                        <Circle cx="8.5" cy="8.5" r="2" fill="#059669" />
+                        <Circle cx="8.5" cy="8.5" r="2" fill={Colors.primary} />
                         <Path
                           d="M21 15L16 10L5 21"
-                          stroke="#059669"
+                          stroke={Colors.primary}
                           strokeWidth={1.8}
                           strokeLinecap="round"
                           strokeLinejoin="round"
@@ -974,7 +977,7 @@ const SHGDetailsScreen: React.FC<Props> = ({ navigation, route }) => {
                         <Svg width={13} height={13} viewBox="0 0 24 24" fill="none">
                           <Path
                             d="M1 12C1 12 5 4 12 4C19 4 23 12 23 12C23 12 19 20 12 20C5 20 1 12 1 12Z"
-                            stroke="#00875A"
+                            stroke={Colors.primary}
                             strokeWidth={2.2}
                             strokeLinecap="round"
                             strokeLinejoin="round"
@@ -983,7 +986,7 @@ const SHGDetailsScreen: React.FC<Props> = ({ navigation, route }) => {
                             cx="12"
                             cy="12"
                             r="3"
-                            stroke="#00875A"
+                            stroke={Colors.primary}
                             strokeWidth={2.2}
                           />
                         </Svg>
@@ -999,14 +1002,14 @@ const SHGDetailsScreen: React.FC<Props> = ({ navigation, route }) => {
                         <Svg width={14} height={14} viewBox="0 0 24 24" fill="none">
                           <Path
                             d="M21 15V19C21 20.1046 20.1046 21 19 21H5C3.89543 21 3 20.1046 3 19V15"
-                            stroke="#00875A"
+                            stroke={Colors.primary}
                             strokeWidth={2}
                             strokeLinecap="round"
                             strokeLinejoin="round"
                           />
                           <Path
                             d="M17 8L12 3M12 3L7 8M12 3V15"
-                            stroke="#00875A"
+                            stroke={Colors.primary}
                             strokeWidth={2}
                             strokeLinecap="round"
                             strokeLinejoin="round"
@@ -1083,13 +1086,13 @@ const SHGDetailsScreen: React.FC<Props> = ({ navigation, route }) => {
                           width="18"
                           height="18"
                           rx="4"
-                          stroke="#059669"
+                          stroke={Colors.primary}
                           strokeWidth={1.8}
                         />
-                        <Circle cx="8.5" cy="8.5" r="2" fill="#059669" />
+                        <Circle cx="8.5" cy="8.5" r="2" fill={Colors.primary} />
                         <Path
                           d="M21 15L16 10L5 21"
-                          stroke="#059669"
+                          stroke={Colors.primary}
                           strokeWidth={1.8}
                           strokeLinecap="round"
                           strokeLinejoin="round"
@@ -1129,7 +1132,7 @@ const SHGDetailsScreen: React.FC<Props> = ({ navigation, route }) => {
                         <Svg width={13} height={13} viewBox="0 0 24 24" fill="none">
                           <Path
                             d="M1 12C1 12 5 4 12 4C19 4 23 12 23 12C23 12 19 20 12 20C5 20 1 12 1 12Z"
-                            stroke="#00875A"
+                            stroke={Colors.primary}
                             strokeWidth={2.2}
                             strokeLinecap="round"
                             strokeLinejoin="round"
@@ -1138,7 +1141,7 @@ const SHGDetailsScreen: React.FC<Props> = ({ navigation, route }) => {
                             cx="12"
                             cy="12"
                             r="3"
-                            stroke="#00875A"
+                            stroke={Colors.primary}
                             strokeWidth={2.2}
                           />
                         </Svg>
@@ -1154,14 +1157,14 @@ const SHGDetailsScreen: React.FC<Props> = ({ navigation, route }) => {
                         <Svg width={14} height={14} viewBox="0 0 24 24" fill="none">
                           <Path
                             d="M21 15V19C21 20.1046 20.1046 21 19 21H5C3.89543 21 3 20.1046 3 19V15"
-                            stroke="#00875A"
+                            stroke={Colors.primary}
                             strokeWidth={2}
                             strokeLinecap="round"
                             strokeLinejoin="round"
                           />
                           <Path
                             d="M17 8L12 3M12 3L7 8M12 3V15"
-                            stroke="#00875A"
+                            stroke={Colors.primary}
                             strokeWidth={2}
                             strokeLinecap="round"
                             strokeLinejoin="round"
@@ -1205,7 +1208,7 @@ const SHGDetailsScreen: React.FC<Props> = ({ navigation, route }) => {
                   <Svg width={18} height={18} viewBox="0 0 24 24" fill="none">
                     <Path
                       d="M19 12H5M5 12L12 19M5 12L12 5"
-                      stroke="#00875A"
+                      stroke={Colors.primary}
                       strokeWidth={2.2}
                       strokeLinecap="round"
                       strokeLinejoin="round"
@@ -1301,6 +1304,7 @@ const SHGDetailsScreen: React.FC<Props> = ({ navigation, route }) => {
          ══════════════════════════════════════════════════════ */}
       <Modal
         visible={Boolean(viewingDoc)}
+        showWatermark={false}
         transparent
         animationType="fade"
         onRequestClose={() => {
@@ -1460,7 +1464,7 @@ const styles = StyleSheet.create({
   backText: {
     fontSize: 14.5,
     fontWeight: '600',
-    color: '#00875A',
+    color: Colors.primary,
   },
   centerLogo: {
     alignItems: 'center',
@@ -1478,7 +1482,7 @@ const styles = StyleSheet.create({
   skipText: {
     fontSize: 14.5,
     fontWeight: '600',
-    color: '#00875A',
+    color: Colors.primary,
   },
   headerSpacer: {
     minWidth: 70,
@@ -1520,12 +1524,12 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 15,
     fontWeight: '700',
-    color: '#00875A',
+    color: Colors.primary,
   },
   sectionLine: {
     flex: 1,
     height: 1,
-    backgroundColor: '#B6E3CB',
+    backgroundColor: Colors.primaryBorder,
     marginLeft: 12,
   },
 
@@ -1554,9 +1558,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
   },
   inputWrapperFocused: {
-    borderColor: '#00875A',
+    borderColor: Colors.primary,
     backgroundColor: '#FAFCFA',
-    shadowColor: '#00875A',
+    shadowColor: Colors.primary,
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.1,
     shadowRadius: 3,
@@ -1615,7 +1619,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#F7FCF9',
     borderRadius: 12,
     borderWidth: 1.2,
-    borderColor: '#D1FAE5',
+    borderColor: Colors.primarySoft,
     padding: 12,
   },
   uploadBoxError: {
@@ -1626,7 +1630,7 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 10,
-    backgroundColor: '#D1FAE5',
+    backgroundColor: Colors.primarySoft,
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: 12,
@@ -1650,7 +1654,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: '#FFFFFF',
     borderWidth: 1.2,
-    borderColor: '#86EFAC',
+    borderColor: Colors.primaryMuted,
     borderRadius: 8,
     paddingHorizontal: 10,
     paddingVertical: 7,
@@ -1659,7 +1663,7 @@ const styles = StyleSheet.create({
   chooseFileText: {
     fontSize: 12.5,
     fontWeight: '600',
-    color: '#00875A',
+    color: Colors.primary,
   },
   chooseFileButtonDisabled: {
     backgroundColor: '#F1F5F9',
@@ -1683,7 +1687,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#F1F5F9',
     marginRight: 12,
     borderWidth: 1.2,
-    borderColor: '#86EFAC',
+    borderColor: Colors.primaryMuted,
     position: 'relative',
   },
   uploadThumbnail: {
@@ -1694,7 +1698,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     bottom: 0,
     right: 0,
-    backgroundColor: 'rgba(0, 135, 90, 0.9)',
+    backgroundColor: Colors.primaryOverlay,
     paddingHorizontal: 3,
     paddingVertical: 2,
     borderTopLeftRadius: 4,
@@ -1702,9 +1706,9 @@ const styles = StyleSheet.create({
   viewDocButton: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#ECFDF5',
+    backgroundColor: Colors.primaryTint,
     borderWidth: 1.2,
-    borderColor: '#86EFAC',
+    borderColor: Colors.primaryMuted,
     borderRadius: 8,
     paddingHorizontal: 9,
     paddingVertical: 7,
@@ -1713,7 +1717,7 @@ const styles = StyleSheet.create({
   viewDocText: {
     fontSize: 12.5,
     fontWeight: '600',
-    color: '#00875A',
+    color: Colors.primary,
   },
 
   // Document Preview Modal
@@ -1812,7 +1816,7 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   previewDocStatusBadge: {
-    backgroundColor: '#DCFCE7',
+    backgroundColor: Colors.primarySoft,
     paddingHorizontal: 12,
     paddingVertical: 4,
     borderRadius: 12,
@@ -1821,7 +1825,7 @@ const styles = StyleSheet.create({
   previewDocStatusText: {
     fontSize: 12,
     fontWeight: '600',
-    color: '#15803D',
+    color: Colors.primaryDark,
   },
   previewDocFallbackSize: {
     fontSize: 12,
@@ -1842,7 +1846,7 @@ const styles = StyleSheet.create({
     height: 44,
     borderRadius: 10,
     borderWidth: 1.2,
-    borderColor: '#00875A',
+    borderColor: Colors.primary,
     backgroundColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
@@ -1850,13 +1854,13 @@ const styles = StyleSheet.create({
   previewChangeBtnText: {
     fontSize: 14.5,
     fontWeight: '600',
-    color: '#00875A',
+    color: Colors.primary,
   },
   previewCloseBtn: {
     flex: 1,
     height: 44,
     borderRadius: 10,
-    backgroundColor: '#00875A',
+    backgroundColor: Colors.primary,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1912,7 +1916,7 @@ const styles = StyleSheet.create({
     height: 48,
     borderRadius: 10,
     borderWidth: 1.5,
-    borderColor: '#00875A',
+    borderColor: Colors.primary,
     backgroundColor: '#FFFFFF',
     flexDirection: 'row',
     alignItems: 'center',
@@ -1922,18 +1926,18 @@ const styles = StyleSheet.create({
   secondaryButtonText: {
     fontSize: 15,
     fontWeight: '700',
-    color: '#00875A',
+    color: Colors.primary,
   },
   primaryButton: {
     flex: 1,
     height: 48,
     borderRadius: 10,
-    backgroundColor: '#00875A',
+    backgroundColor: Colors.primary,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    shadowColor: '#00875A',
+    shadowColor: Colors.primary,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.2,
     shadowRadius: 4,

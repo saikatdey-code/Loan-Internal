@@ -3,6 +3,7 @@
  * displayed after capturing a photo with Camera or choosing from Gallery,
  * before confirming upload in PersonalInfoScreen and SHGDetailsScreen.
  */
+import { Colors } from '../constants/colors';
 import Modal from './AccountModal';
 import React, {useState, useEffect, useRef, useMemo} from 'react';
 import {
@@ -333,6 +334,7 @@ const ImageCropRotateModal: React.FC<ImageCropRotateModalProps> = ({
   return (
     <Modal
       visible={visible && Boolean(imageUri)}
+        showWatermark={false}
       animationType="slide"
       presentationStyle="fullScreen"
       onRequestClose={onCancel}>
@@ -661,7 +663,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
   },
   headerResetText: {
-    color: '#34D399',
+    color: Colors.primaryMedium,
     fontSize: 14,
     fontWeight: '600',
   },
@@ -719,10 +721,10 @@ const styles = StyleSheet.create({
   cornerBracket: {
     width: 22,
     height: 22,
-    borderColor: '#10B981',
+    borderColor: Colors.primaryMedium,
   },
   cornerBracketActive: {
-    borderColor: '#34D399',
+    borderColor: Colors.primaryMedium,
     transform: [{scale: 1.15}],
   },
   bracketTL: {borderTopWidth: 4, borderLeftWidth: 4},
@@ -749,7 +751,7 @@ const styles = StyleSheet.create({
   edgeLeft: {left: -3, top: '50%', marginTop: -17},
   edgeRight: {right: -3, top: '50%', marginTop: -17},
   edgePillActive: {
-    backgroundColor: '#34D399',
+    backgroundColor: Colors.primaryMedium,
     transform: [{scale: 1.2}],
   },
   controlsContainer: {
@@ -773,7 +775,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#334155',
   },
   aspectPillActive: {
-    backgroundColor: '#00875A',
+    backgroundColor: Colors.primary,
   },
   aspectPillText: {
     color: '#CBD5E1',
@@ -814,12 +816,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   rotationBadgeText: {
-    color: '#34D399',
+    color: Colors.primaryMedium,
     fontSize: 13,
     fontWeight: '700',
   },
   confirmButton: {
-    backgroundColor: '#00875A',
+    backgroundColor: Colors.primary,
     borderRadius: 12,
     paddingVertical: 14,
     alignItems: 'center',

@@ -1,6 +1,6 @@
 /**
- * IneligibleApplicantModal — A beautiful, premium alert modal displayed when
- * DigiLocker Aadhaar verification returns status: false with "Applicant must be female".
+ * Aadhaar verification failure modal. Eligibility details are shown only for
+ * the API rejection "Applicant must be female".
  *
  * Features:
  * - Animated spring scale entrance and fade-in backdrop
@@ -35,11 +35,18 @@ interface IneligibleApplicantModalProps {
 
 const IneligibleApplicantModal: React.FC<IneligibleApplicantModalProps> = ({
   visible,
-  title = 'Eligibility Notice',
-  message = 'Applicant must be female',
+  title,
+  message = 'Unable to verify Aadhaar. Please try again.',
   description = 'The Women Empowerment Manipur (WEmanipur) scheme is designed exclusively for women applicants. As per the Aadhaar verification records retrieved via DigiLocker, this application cannot proceed.',
   onGoBack,
 }) => {
+  const isGenderEligibilityError = /\bapplicant\s+must\s+be\s+female\b/i.test(
+    message,
+  );
+  const modalTitle =
+    title ??
+    (isGenderEligibilityError ? 'Eligibility Notice' : 'Verification Error');
+
   const scaleAnim = useRef(new Animated.Value(0.88)).current;
   const opacityAnim = useRef(new Animated.Value(0)).current;
 
@@ -71,7 +78,8 @@ const IneligibleApplicantModal: React.FC<IneligibleApplicantModalProps> = ({
       transparent
       animationType="fade"
       statusBarTranslucent
-      onRequestClose={onGoBack}>
+      onRequestClose={onGoBack}
+    >
       <Pressable style={styles.backdrop} onPress={onGoBack}>
         <StatusBar barStyle="light-content" />
 
@@ -82,14 +90,19 @@ const IneligibleApplicantModal: React.FC<IneligibleApplicantModalProps> = ({
               opacity: opacityAnim,
               transform: [{scale: scaleAnim}],
             },
-          ]}>
-          <Pressable style={styles.modalContent} onPress={e => e.stopPropagation()}>
+          ]}
+        >
+          <Pressable
+            style={styles.modalContent}
+            onPress={e => e.stopPropagation()}
+          >
             {/* Top Close 'X' Button */}
             <TouchableOpacity
               style={styles.closeButton}
               onPress={onGoBack}
               activeOpacity={0.7}
-              hitSlop={{top: 10, bottom: 10, left: 10, right: 10}}>
+              hitSlop={{top: 10, bottom: 10, left: 10, right: 10}}
+            >
               <Svg width={18} height={18} viewBox="0 0 24 24" fill="none">
                 <Path
                   d="M18 6L6 18M6 6L18 18"
@@ -123,7 +136,14 @@ const IneligibleApplicantModal: React.FC<IneligibleApplicantModalProps> = ({
                         strokeWidth={2.2}
                         strokeLinecap="round"
                       />
-                      <Circle cx="18" cy="6" r="4.5" fill="#EF4444" stroke="#FFFFFF" strokeWidth={1.5} />
+                      <Circle
+                        cx="18"
+                        cy="6"
+                        r="4.5"
+                        fill="#EF4444"
+                        stroke="#FFFFFF"
+                        strokeWidth={1.5}
+                      />
                       <Path
                         d="M18 4.5V6.5M18 8V8.2"
                         stroke="#FFFFFF"
@@ -167,13 +187,8 @@ const IneligibleApplicantModal: React.FC<IneligibleApplicantModalProps> = ({
               </View>
             </View>
 
-            {/* Scheme Tag */}
-            <View style={styles.tagWrap}>
-              <Text style={styles.tagText}>WOMEN EMPOWERMENT SCHEME</Text>
-            </View>
-
             {/* Title */}
-            <Text style={styles.title}>{title}</Text>
+            <Text style={styles.title}>{modalTitle}</Text>
 
             {/* Highlighted Restriction Callout Box */}
             <View style={styles.calloutCard}>
@@ -192,35 +207,40 @@ const IneligibleApplicantModal: React.FC<IneligibleApplicantModalProps> = ({
             </View>
 
             {/* Detailed Description */}
-            <Text style={styles.description}>{description}</Text>
+            {isGenderEligibilityError && Boolean(description) && (
+              <Text style={styles.description}>{description}</Text>
+            )}
 
             {/* DigiLocker Verified Info Chip */}
-            <View style={styles.digilockerChip}>
-              <Svg width={14} height={14} viewBox="0 0 24 24" fill="none">
-                <Path
-                  d="M12 22S4 18 4 12V5L12 2L20 5V12C20 18 12 22 12 22Z"
-                  fill="#F1F5F9"
-                  stroke="#64748B"
-                  strokeWidth={1.8}
-                />
-                <Path
-                  d="M9 12L11 14L15 10"
-                  stroke="#059669"
-                  strokeWidth={2}
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </Svg>
-              <Text style={styles.digilockerChipText}>
-                Verified via UIDAI DigiLocker
-              </Text>
-            </View>
+            {isGenderEligibilityError && (
+              <View style={styles.digilockerChip}>
+                <Svg width={14} height={14} viewBox="0 0 24 24" fill="none">
+                  <Path
+                    d="M12 22S4 18 4 12V5L12 2L20 5V12C20 18 12 22 12 22Z"
+                    fill="#F1F5F9"
+                    stroke="#64748B"
+                    strokeWidth={1.8}
+                  />
+                  <Path
+                    d="M9 12L11 14L15 10"
+                    stroke={Colors.primary}
+                    strokeWidth={2}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </Svg>
+                <Text style={styles.digilockerChipText}>
+                  Verified via UIDAI DigiLocker
+                </Text>
+              </View>
+            )}
 
             {/* Primary Action Button: Go Back */}
             <TouchableOpacity
               style={styles.primaryButton}
               onPress={onGoBack}
-              activeOpacity={0.85}>
+              activeOpacity={0.85}
+            >
               <Svg width={18} height={18} viewBox="0 0 24 24" fill="none">
                 <Path
                   d="M19 12H5M5 12L12 19M5 12L12 5"
@@ -336,21 +356,6 @@ const styles = StyleSheet.create({
     bottom: -2,
     right: 4,
   },
-  tagWrap: {
-    backgroundColor: '#FFF1F2',
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 20,
-    marginBottom: 8,
-    borderWidth: 1,
-    borderColor: '#FFE4E6',
-  },
-  tagText: {
-    fontSize: 10.5,
-    fontWeight: '700',
-    color: '#E11D48',
-    letterSpacing: 0.8,
-  },
   title: {
     fontSize: 21,
     fontWeight: '700',
@@ -413,13 +418,13 @@ const styles = StyleSheet.create({
   primaryButton: {
     width: '100%',
     height: 50,
-    backgroundColor: Colors.primary || '#00875A',
+    backgroundColor: Colors.primary || Colors.primary,
     borderRadius: 14,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    shadowColor: Colors.primary || '#00875A',
+    shadowColor: Colors.primary || Colors.primary,
     shadowOffset: {width: 0, height: 4},
     shadowOpacity: 0.28,
     shadowRadius: 8,

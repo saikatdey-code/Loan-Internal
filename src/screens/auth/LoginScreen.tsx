@@ -1,686 +1,420 @@
-/**
- * LoginScreen — 4-Step Authentication Flow matching the WEmanipur UI design.
- * Steps:
- * 1. PHONE: Mobile Number Input + "Send OTP"
- * 2. OTP: 6-Digit OTP Verification + Resend Timer
- * 3. VERIFYING: Animated Circular Progress Ring
- * 4. SUCCESS: Animated Checkmark Badge + Dashboard Redirect
- */
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+/** Email or user ID and password login for application administrators. */
+import { Colors } from '../../constants/colors';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  View,
-  Text,
-  StyleSheet,
-  TouchableOpacity,
+  ActivityIndicator,
+  Keyboard,
   KeyboardAvoidingView,
+  type LayoutChangeEvent,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
   Platform,
   ScrollView,
   StatusBar,
-  Alert,
-  ActivityIndicator,
-  Keyboard,
-  TouchableWithoutFeedback,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import Svg, { Path, Rect } from 'react-native-svg';
-
 import { Logo, useToast } from '../../components';
-import {
-  AuthHeader,
-  LandscapeFooter,
-  SecurityNoticeCard,
-  SecurityFooter,
-  PhoneInputField,
-  OtpInputBoxes,
-  VerifyingSpinner,
-  SuccessBadge,
-  WatermarkBackground,
-} from '../../components/auth';
-import { Colors } from '../../constants/colors';
-import { Typography } from '../../constants/typography';
-import { Layout } from '../../constants/layout';
-import { setLoginMobile, setToken, setUserProfile } from '../../services/storage';
-import { applicantLogin, resendOtp, verifyOtp } from '../../api';
-import { encryptAes256Cbc } from '../../utils/crypto';
-
-
-export type LoginStep = 'PHONE' | 'OTP' | 'VERIFYING' | 'SUCCESS';
+import { adminLogin } from '../../api';
+import { saveAdminSession } from '../../services/storage';
 
 interface LoginScreenProps {
   onSuccess?: () => void;
-  onBackToOnboarding?: () => void;
-  onNavigateToApplicationLogin?: () => void;
-  initialStep?: LoginStep;
 }
 
-type ScrollViewInstance = React.ElementRef<typeof ScrollView>;
-
-const RESEND_INTERVAL = 120; // 2 minutes (120 seconds)
-
-const LoginScreen: React.FC<LoginScreenProps> = ({
-  onSuccess,
-  onBackToOnboarding,
-  onNavigateToApplicationLogin,
-  initialStep = 'PHONE',
-}) => {
+const LoginScreen: React.FC<LoginScreenProps> = ({ onSuccess }) => {
+  const [identifier, setIdentifier] = useState('');
+  const [password, setPassword] = useState('');
+  const [passwordVisible, setPasswordVisible] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [restingViewportHeight, setRestingViewportHeight] = useState(0);
+  const [keyboardOverlap, setKeyboardOverlap] = useState(0);
+  const keyboardExpectedRef = useRef(false);
+  const submittingRef = useRef(false);
+  const scrollViewRef = useRef<React.ElementRef<typeof ScrollView>>(null);
+  const identifierRef = useRef<React.ElementRef<typeof TextInput>>(null);
+  const focusedInputRef = useRef<React.ElementRef<typeof TextInput> | null>(
+    null,
+  );
+  const scrollOffsetRef = useRef(0);
+  const scrollFrameRef = useRef<number | null>(null);
+  const userScrollingRef = useRef(false);
+  const passwordRef = useRef<React.ElementRef<typeof TextInput>>(null);
   const toast = useToast();
-  const scrollViewRef = useRef<ScrollViewInstance | null>(null);
-  const [step, setStep] = useState<LoginStep>(initialStep);
-  const [phoneNumber, setPhoneNumber] = useState('');
-  const [phoneError, setPhoneError] = useState('');
-  const [otp, setOtp] = useState('');
-  const [timer, setTimer] = useState(RESEND_INTERVAL);
-  const [canResend, setCanResend] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
-  const [isResending, setIsResending] = useState(false);
-  const [sessionPhone, setSessionPhone] = useState<string | null>(null);
 
-
-  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
-
-  // ─── Countdown Timer for OTP Resend ───────────────────────
-  const startTimer = useCallback(() => {
-    setTimer(RESEND_INTERVAL);
-    setCanResend(false);
-    if (timerRef.current) {
-      clearInterval(timerRef.current);
-    }
-    timerRef.current = setInterval(() => {
-      setTimer(prev => {
-        if (prev <= 1) {
-          if (timerRef.current) {
-            clearInterval(timerRef.current);
+  const revealFocusedInput = useCallback(() => {
+    if (scrollFrameRef.current !== null)
+      cancelAnimationFrame(scrollFrameRef.current);
+    scrollFrameRef.current = requestAnimationFrame(() => {
+      scrollFrameRef.current = null;
+      const scroll = scrollViewRef.current;
+      const input = focusedInputRef.current;
+      if (!scroll || !input || userScrollingRef.current) return;
+      scroll.measureInWindow((_x, viewportTop, _width, viewportHeight) => {
+        input.measureInWindow((_inputX, inputTop, _inputWidth, inputHeight) => {
+          if (
+            scrollViewRef.current !== scroll ||
+            focusedInputRef.current !== input ||
+            userScrollingRef.current
+          )
+            return;
+          if (viewportHeight <= 0 || inputHeight <= 0) return;
+          const keyboard = Keyboard.metrics();
+          if (!keyboard || keyboard.height <= 0) return;
+          const viewportBottom = Math.min(
+            viewportTop + viewportHeight,
+            keyboard.screenY,
+          );
+          const inputBottom = inputTop + inputHeight;
+          // Leave fully visible inputs in place, including those close to the keyboard.
+          if (inputBottom > viewportBottom) {
+            const adjustment = inputBottom + 24 - viewportBottom;
+            scroll.scrollTo({
+              y: Math.max(0, scrollOffsetRef.current + adjustment),
+              animated: true,
+            });
           }
-          setCanResend(true);
-          return 0;
-        }
-        return prev - 1;
+        });
       });
-    }, 1000);
+    });
+  }, []);
+
+  const updateKeyboardSpace = useCallback(() => {
+    const scroll = scrollViewRef.current;
+    const keyboard = Keyboard.metrics();
+    if (!scroll || !keyboard || keyboard.height <= 0) {
+      setKeyboardOverlap(0);
+      return;
+    }
+    scroll.measureInWindow((_x, top, _width, height) => {
+      const currentKeyboard = Keyboard.metrics();
+      if (
+        scrollViewRef.current !== scroll ||
+        !currentKeyboard ||
+        currentKeyboard.height <= 0
+      )
+        return;
+      // Add only the part overlaying this viewport; resized layouts already have scroll space.
+      setKeyboardOverlap(Math.max(0, top + height - currentKeyboard.screenY));
+    });
   }, []);
 
   useEffect(() => {
-    return () => {
-      if (timerRef.current) {
-        clearInterval(timerRef.current);
-      }
-    };
-  }, []);
+    if (keyboardOverlap > 0) revealFocusedInput();
+  }, [keyboardOverlap, revealFocusedInput]);
 
-  const handleFinish = useCallback(() => {
-    onSuccess?.();
-  }, [onSuccess]);
-
-  // ─── Auto-redirect on SUCCESS Step ────────────────────────
   useEffect(() => {
-    let redirectTimeout: ReturnType<typeof setTimeout> | null = null;
-    if (step === 'SUCCESS') {
-      redirectTimeout = setTimeout(() => {
-        handleFinish();
-      }, 3000);
-    }
+    const shown = Keyboard.addListener('keyboardDidShow', () => {
+      keyboardExpectedRef.current = true;
+      updateKeyboardSpace();
+      revealFocusedInput();
+    });
+    const hidden = Keyboard.addListener('keyboardDidHide', () => {
+      keyboardExpectedRef.current = false;
+      setKeyboardOverlap(0);
+      if (scrollFrameRef.current !== null) {
+        cancelAnimationFrame(scrollFrameRef.current);
+        scrollFrameRef.current = null;
+      }
+    });
     return () => {
-      if (redirectTimeout) {
-        clearTimeout(redirectTimeout);
-      }
+      shown.remove();
+      hidden.remove();
+      if (scrollFrameRef.current !== null)
+        cancelAnimationFrame(scrollFrameRef.current);
     };
-  }, [step, handleFinish]);
+  }, [revealFocusedInput, updateKeyboardSpace]);
 
-  // ─── Handlers ─────────────────────────────────────────────
-  const handleSendOtp = async () => {
-    const cleanPhone = phoneNumber.trim().replace(/\D/g, '');
-    if (!/^[6-9]\d{9}$/.test(cleanPhone)) {
-      const msg = 'Please enter a valid 10-digit mobile number';
-      setPhoneError(msg);
-      toast.error(msg);
-      return;
-    }
-
-    setPhoneError('');
-    setIsLoading(true);
-
-    try {
-      const response = await applicantLogin({ phone: cleanPhone, isDraft: true });
-
-      if (response && response.success) {
-        toast.success(response.message || 'Otp send successfully');
-
-        if (response.data?.phone) {
-          setSessionPhone(response.data.phone);
-        }
-
-        if (__DEV__ && response.otp) {
-          console.log(`[AUTH] Development OTP for ${cleanPhone}:`, response.otp);
-        }
-
-        setOtp('');
-        setStep('OTP');
-        startTimer();
-      } else {
-        const errorMsg =
-          response?.message || 'No application found on this number';
-        setPhoneError(errorMsg);
-        toast.error(errorMsg);
+  const handleViewportLayout = useCallback(
+    (event: LayoutChangeEvent) => {
+      const height = event.nativeEvent.layout.height;
+      // Preserve the keyboard-closed page height so centering cannot shift the form.
+      if (height > 0 && !keyboardExpectedRef.current && !Keyboard.isVisible()) {
+        setRestingViewportHeight(height);
       }
-    } catch (error: any) {
-      const errorMsg =
-        error.response?.data?.message ||
-        error.message ||
-        'Unable to connect to server. Please try again.';
-      setPhoneError(errorMsg);
-      toast.error(errorMsg);
-    } finally {
-      setIsLoading(false);
-    }
-  };
+      updateKeyboardSpace();
+      revealFocusedInput();
+    },
+    [revealFocusedInput, updateKeyboardSpace],
+  );
 
-  const handleResendOtp = async () => {
-    if (!canResend || isResending) {
+  const handleScroll = useCallback(
+    (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+      scrollOffsetRef.current = event.nativeEvent.contentOffset.y;
+    },
+    [],
+  );
+
+  const handleLogin = async () => {
+    if (submittingRef.current) return;
+    Keyboard.dismiss();
+    if (!identifier.trim() || !password.trim()) {
+      setError('Please enter your email or user ID and password.');
       return;
     }
-
-    const cleanPhone = phoneNumber.trim().replace(/\D/g, '');
-    setIsResending(true);
-
+    submittingRef.current = true;
+    setLoading(true);
+    setError('');
     try {
-      const response = await resendOtp({ phone: cleanPhone });
-
-      if (response && (response.status === true || response.success === true)) {
-        toast.success(response.message || 'OTP resend successfully');
-
-        if (__DEV__ && response.otp) {
-          console.log(`[AUTH] Resent OTP for ${cleanPhone}:`, response.otp);
-        }
-
-        setOtp('');
-        startTimer();
-      } else {
-        const errorMsg =
-          response?.message || 'Failed to resend OTP. Please try again.';
-        toast.error(errorMsg);
-      }
-    } catch (error: any) {
-      const errorMsg =
-        error.response?.data?.message ||
-        error.message ||
-        'Unable to resend OTP. Please try again.';
-      toast.error(errorMsg);
-    } finally {
-      setIsResending(false);
-    }
-  };
-
-  const handleVerifyOtp = async () => {
-    if (otp.length < 6) {
-      toast.warning('Please enter the complete 6-digit OTP.');
-      return;
-    }
-
-    const cleanPhone = phoneNumber.trim().replace(/\D/g, '');
-    setStep('VERIFYING');
-
-    try {
-      const encryptedData = encryptAes256Cbc({
-        phone: cleanPhone,
-        otp: Number(otp),
+      const response = await adminLogin({
+        email: identifier.trim(),
+        password,
+        userType: 'admin',
       });
-
-      const response = await verifyOtp({ data: encryptedData });
-
-      if (response && (response.status === true || response.success === true)) {
-        const token = response.data?.token;
-        const userDetails = response.data?.userDetails;
-
-        if (token) {
-          await setToken(token);
-        }
-        if (userDetails) {
-          await setUserProfile(userDetails);
-        }
-
-        await setLoginMobile(cleanPhone);
-
-        toast.success(response.message || 'Account verified successfully');
-        setStep('SUCCESS');
-      } else {
-        const errorMsg =
-          response?.message || 'Verification failed. Please check your OTP.';
-        toast.error(errorMsg);
-        setStep('OTP');
+      const failedStatus =
+        typeof response.status === 'number'
+          ? response.status < 200 || response.status >= 300
+          : response.status === false;
+      if (response.success === false || failedStatus) {
+        throw new Error(
+          response.message ||
+            'Unable to sign in. Please check your credentials.',
+        );
       }
-    } catch (error: any) {
-      const errorMsg =
-        error.response?.data?.message ||
-        error.message ||
-        'Verification failed. Please try again.';
-      toast.error(errorMsg);
-      setStep('OTP');
-    }
-  };
-
-  const handleBack = () => {
-    if (step === 'OTP') {
-      if (timerRef.current) {
-        clearInterval(timerRef.current);
+      const token = response.data?.token;
+      const profile = response.data?.userDetails;
+      if (!token || !profile) {
+        throw new Error('The server returned an incomplete login response.');
       }
-      setStep('PHONE');
-    } else if (step === 'VERIFYING') {
-      setStep('OTP');
-    } else if (step === 'PHONE') {
-      onBackToOnboarding?.();
+      await saveAdminSession(token, profile);
+      toast.success('Signed in successfully');
+      onSuccess?.();
+    } catch (err: any) {
+      const message =
+        err.response?.data?.message ||
+        err.message ||
+        'Unable to sign in. Please try again.';
+      setError(message);
+      toast.error(message);
+    } finally {
+      submittingRef.current = false;
+      setLoading(false);
     }
   };
-
-  const formatDisplayPhone = (num: string) => {
-    if (!num) {
-      return '98765 43210';
-    }
-    if (num.length === 10) {
-      return `${num.slice(0, 5)} ${num.slice(5)}`;
-    }
-    return num;
-  };
-
-  const minutes = Math.floor(timer / 60);
-  const seconds = timer % 60;
-  const formattedTimer = `${minutes < 10 ? `0${minutes}` : minutes}:${seconds < 10 ? `0${seconds}` : seconds
-    }`;
 
   return (
     <SafeAreaView style={styles.safeArea}>
       <StatusBar barStyle="dark-content" />
-
-      {/* Official Manipur Kangla Sha Watermark */}
-      <WatermarkBackground opacity={0.06} />
-
       <KeyboardAvoidingView
-        style={styles.keyboardContainer}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        {/* Navigation Header */}
-        {/* <AuthHeader
-          showBack={step !== 'SUCCESS'}
-          onBack={handleBack}
-        /> */}
-
+        style={styles.safeArea}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
         <ScrollView
           ref={scrollViewRef}
+          style={styles.scrollView}
+          onLayout={handleViewportLayout}
+          onScroll={handleScroll}
+          scrollEventThrottle={16}
+          onScrollBeginDrag={() => {
+            userScrollingRef.current = true;
+          }}
+          onScrollEndDrag={() => {
+            userScrollingRef.current = false;
+          }}
+          onMomentumScrollBegin={() => {
+            userScrollingRef.current = true;
+          }}
+          onMomentumScrollEnd={() => {
+            userScrollingRef.current = false;
+          }}
+          keyboardDismissMode="none"
           contentContainerStyle={styles.scrollContent}
-          showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
-          keyboardDismissMode="on-drag"
-          bounces={true}
-          overScrollMode="always">
-          <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
-            <View style={styles.scrollInner}>
-          {/* ══════════════════════════════════════════════════════
-              STEP 1: LOGIN WITH MOBILE NUMBER
-             ══════════════════════════════════════════════════════ */}
-          {step === 'PHONE' && (
-            <View style={styles.stepContainer}>
-              <View style={styles.headerSection}>
-                <Text style={styles.title}>Login with Mobile Number</Text>
-                <Text style={styles.subtitle}>
-                  Enter your registered mobile number{'\n'}to continue.
-                </Text>
+        >
+          <View style={[styles.content, { minHeight: restingViewportHeight }]}>
+            <View style={styles.form}>
+              <View style={styles.brand}>
+                <Logo />
               </View>
-
-              {/* Phone Input Box */}
-              <View style={styles.inputSection}>
-                <PhoneInputField
-                  value={phoneNumber}
-                  onChangeText={val => {
-                    setPhoneNumber(val);
-                    if (phoneError) {
-                      setPhoneError('');
+              <Text style={styles.title}>Admin Login</Text>
+              <Text style={styles.subtitle}>
+                Log in with your credentials.
+              </Text>
+              <Text style={styles.label}>Email or User ID</Text>
+              <TextInput
+                ref={identifierRef}
+                onFocus={() => {
+                  focusedInputRef.current = identifierRef.current;
+                  keyboardExpectedRef.current = true;
+                  revealFocusedInput();
+                }}
+                onBlur={() => {
+                  if (focusedInputRef.current === identifierRef.current) {
+                    focusedInputRef.current = null;
+                  }
+                }}
+                testID="admin-identifier"
+                accessibilityLabel="Email or User ID"
+                style={styles.input}
+                value={identifier}
+                onChangeText={value => {
+                  setIdentifier(value);
+                  setError('');
+                }}
+                placeholder="Enter email or user ID"
+                placeholderTextColor="#94A3B8"
+                autoCapitalize="none"
+                autoCorrect={false}
+                textContentType="username"
+                autoComplete="username"
+                editable={!loading}
+                returnKeyType="next"
+                submitBehavior="submit"
+                onSubmitEditing={() => passwordRef.current?.focus()}
+              />
+              <Text style={styles.label}>Password</Text>
+              <View style={styles.passwordRow}>
+                <TextInput
+                  ref={passwordRef}
+                  onFocus={() => {
+                    focusedInputRef.current = passwordRef.current;
+                    keyboardExpectedRef.current = true;
+                    revealFocusedInput();
+                  }}
+                  onBlur={() => {
+                    if (focusedInputRef.current === passwordRef.current) {
+                      focusedInputRef.current = null;
                     }
                   }}
-                  error={phoneError}
-                  autoFocus={false}
+                  testID="admin-password"
+                  accessibilityLabel="Password"
+                  style={styles.passwordInput}
+                  value={password}
+                  onChangeText={value => {
+                    setPassword(value);
+                    setError('');
+                  }}
+                  placeholder="Enter password"
+                  placeholderTextColor="#94A3B8"
+                  secureTextEntry={!passwordVisible}
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  textContentType="password"
+                  autoComplete="current-password"
+                  editable={!loading}
+                  returnKeyType="go"
+                  onSubmitEditing={handleLogin}
                 />
+                <TouchableOpacity
+                  accessibilityRole="button"
+                  accessibilityLabel={
+                    passwordVisible ? 'Hide password' : 'Show password'
+                  }
+                  onPress={() => setPasswordVisible(value => !value)}
+                  style={styles.visibilityButton}
+                >
+                  <Text style={styles.visibilityText}>
+                    {passwordVisible ? 'Hide' : 'Show'}
+                  </Text>
+                </TouchableOpacity>
               </View>
-
-              {/* Security Shield Card */}
-
-
-              {/* Primary Action Button: Send OTP */}
+              {!!error && (
+                <Text accessibilityRole="alert" style={styles.error}>
+                  {error}
+                </Text>
+              )}
               <TouchableOpacity
-                style={[
-                  styles.primaryButton,
-                  (phoneNumber.length < 10 || isLoading) &&
-                  styles.primaryButtonDisabled,
-                ]}
-                onPress={handleSendOtp}
-                disabled={isLoading || phoneNumber.length < 10}
-                activeOpacity={0.85}>
-                {isLoading ? (
-                  <ActivityIndicator color="#FFFFFF" size="small" />
+                accessibilityRole="button"
+                accessibilityState={{ disabled: loading, busy: loading }}
+                style={[styles.button, loading && styles.disabled]}
+                onPress={handleLogin}
+                disabled={loading}
+              >
+                {loading ? (
+                  <ActivityIndicator color="#FFFFFF" />
                 ) : (
-                  <>
-                    <Text style={styles.primaryButtonText}>Send OTP</Text>
-                    <Svg width={18} height={18} viewBox="0 0 24 24" fill="none">
-                      <Path
-                        d="M5 12H19M19 12L12 5M19 12L12 19"
-                        stroke="#FFFFFF"
-                        strokeWidth={2.2}
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      />
-                    </Svg>
-                  </>
+                  <Text style={styles.buttonText}>Sign In</Text>
                 )}
               </TouchableOpacity>
-
-
-
-              {/* Security Footer Note */}
+              <Text style={styles.footer}>For sub admins and super admins</Text>
             </View>
-          )}
-
-          {/* ══════════════════════════════════════════════════════
-              STEP 2: ENTER OTP
-             ══════════════════════════════════════════════════════ */}
-          {step === 'OTP' && (
-            <View style={styles.stepContainer}>
-              <View style={styles.headerSection}>
-                <Text style={styles.title}>Enter OTP</Text>
-                <Text style={styles.subtitle}>
-                  We have sent a 6-digit OTP to{'\n'}
-                  <Text style={styles.phoneHighlight}>
-                    +91 {formatDisplayPhone(phoneNumber)}
-                  </Text>
-                </Text>
-              </View>
-
-              {/* 6 Digit Input Boxes */}
-              <OtpInputBoxes
-                length={6}
-                value={otp}
-                onChangeOtp={setOtp}
-                autoFocus={true}
-              />
-
-              {/* Resend OTP Row */}
-              <View style={styles.resendContainer}>
-                <Text style={styles.resendNormalText}>
-                  Didn't receive the OTP?{' '}
-                </Text>
-                {isResending ? (
-                  <ActivityIndicator size="small" color={Colors.primary} />
-                ) : canResend ? (
-                  <TouchableOpacity
-                    onPress={handleResendOtp}
-                    disabled={isResending}>
-                    <Text style={styles.resendActionText}>Resend OTP</Text>
-                  </TouchableOpacity>
-                ) : (
-                  <Text style={styles.resendCountdownText}>
-                    Resend in <Text style={styles.timerColor}>{formattedTimer}</Text>
-                  </Text>
-                )}
-              </View>
-
-              {/* Primary Action Button: Verify OTP */}
-              <TouchableOpacity
-                style={[
-                  styles.primaryButton,
-                  otp.length < 6 && styles.primaryButtonDisabled,
-                ]}
-                onPress={handleVerifyOtp}
-                activeOpacity={0.85}>
-                <Text style={styles.primaryButtonText}>Verify OTP</Text>
-                <Svg width={18} height={18} viewBox="0 0 24 24" fill="none">
-                  <Path
-                    d="M5 12H19M19 12L12 5M19 12L12 19"
-                    stroke="#FFFFFF"
-                    strokeWidth={2.2}
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                </Svg>
-              </TouchableOpacity>
-
-              {/* Change Mobile Number Link */}
-              <TouchableOpacity
-                style={styles.changePhoneButton}
-                onPress={() => setStep('PHONE')}
-                activeOpacity={0.7}>
-                <Text style={styles.changePhoneText}>Change Mobile Number</Text>
-              </TouchableOpacity>
-
-              {/* Security Shield Card */}
-              {/* <SecurityNoticeCard
-                message="Your information is secure with us. We follow strict security and privacy standards."
-                style={styles.noticeSpacing}
-              /> */}
-            </View>
-          )}
-
-          {/* ══════════════════════════════════════════════════════
-              STEP 3: VERIFYING OTP
-             ══════════════════════════════════════════════════════ */}
-          {step === 'VERIFYING' && (
-            <View style={[styles.stepContainer, styles.centeredStepContainer]}>
-              {/* Rotating Ring Spinner */}
-              <VerifyingSpinner size={88} strokeWidth={7} />
-
-              <Text style={styles.title}>Verifying OTP</Text>
-              <Text style={[styles.subtitle, styles.centeredSubtitle]}>
-                Please wait while we verify{'\n'}your mobile number.
-              </Text>
-            </View>
-          )}
-
-          {/* ══════════════════════════════════════════════════════
-              STEP 4: LOGIN SUCCESSFUL
-             ══════════════════════════════════════════════════════ */}
-          {step === 'SUCCESS' && (
-            <View style={[styles.stepContainer, styles.centeredStepContainer]}>
-              {/* Green Checkmark Badge with Radiating Rays */}
-              <SuccessBadge size={120} />
-
-              <Text style={styles.title}>Login Successful</Text>
-              {/* <Text style={styles.welcomeText}>Welcome to WEManipur</Text> */}
-
-
-              {/* Go to Dashboard CTA */}
-              <TouchableOpacity
-                style={[styles.primaryButton, styles.dashboardButton]}
-                onPress={handleFinish}
-                activeOpacity={0.85}>
-                <Text style={styles.primaryButtonText}>Go to Dashboard</Text>
-                <Svg width={18} height={18} viewBox="0 0 24 24" fill="none">
-                  <Path
-                    d="M5 12H19M19 12L12 5M19 12L12 19"
-                    stroke="#FFFFFF"
-                    strokeWidth={2.2}
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                </Svg>
-              </TouchableOpacity>
-            </View>
-          )}
-
-            </View>
-          </TouchableWithoutFeedback>
+          </View>
+          <View
+            testID="login-keyboard-spacer"
+            style={{ height: keyboardOverlap }}
+            pointerEvents="none"
+            accessible={false}
+          />
         </ScrollView>
-
-        {/* Decorative Landscape Footer Illustration */}
-        {/* <LandscapeFooter height={130} /> */}
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
 };
 
 const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: '#FFFFFF',
-  },
-  keyboardContainer: {
-    flex: 1,
-  },
-  scrollContent: {
+  safeArea: { flex: 1, backgroundColor: '#FFFFFF' },
+  scrollView: { flex: 1 },
+  scrollContent: { flexGrow: 1 },
+  content: {
     flexGrow: 1,
     justifyContent: 'center',
-    paddingHorizontal: Layout.spacing.xl,
-    paddingVertical: Layout.spacing.xl,
-  },
-  scrollInner: {
-    width: '100%',
-  },
-  logoSection: {
-    display: 'none',
-  },
-  stepContainer: {
-    width: '100%',
-  },
-  centeredStepContainer: {
     alignItems: 'center',
-    justifyContent: 'center',
+    padding: 24,
   },
-  headerSection: {
-    alignItems: 'center',
-    marginBottom: Layout.spacing.xl,
-  },
+  form: { width: '100%', maxWidth: 480 },
+  brand: { alignItems: 'center', marginBottom: 32 },
   title: {
-    fontSize: Typography.fontSize['3xl'],
-    fontWeight: Typography.fontWeight.bold,
+    fontSize: 28,
+    fontWeight: '700',
     color: '#0F172A',
     textAlign: 'center',
-    letterSpacing: -0.3,
   },
   subtitle: {
-    fontSize: Typography.fontSize.sm,
+    fontSize: 14,
     color: '#64748B',
     textAlign: 'center',
-    marginTop: 6,
-    lineHeight: 20,
-  },
-  centeredSubtitle: {
-    textAlign: 'center',
-    marginTop: 10,
-  },
-  welcomeText: {
-    fontSize: Typography.fontSize.md,
-    fontWeight: Typography.fontWeight.semibold,
-    color: '#1E293B',
-    marginTop: 4,
-  },
-  redirectSubtitle: {
-    color: '#94A3B8',
-    fontSize: Typography.fontSize.xs,
+    lineHeight: 22,
     marginTop: 8,
+    marginBottom: 32,
   },
-  phoneHighlight: {
-    fontWeight: Typography.fontWeight.bold,
+  label: { fontSize: 14, fontWeight: '600', color: '#334155', marginBottom: 8 },
+  input: {
+    height: 52,
+    borderWidth: 1,
+    borderColor: '#CBD5E1',
+    borderRadius: 12,
+    paddingHorizontal: 16,
     color: '#0F172A',
+    fontSize: 16,
+    marginBottom: 20,
   },
-  inputSection: {
-    marginBottom: Layout.spacing.md,
-  },
-  noticeSpacing: {
-    marginVertical: Layout.spacing.md,
-  },
-  primaryButton: {
-    height: 52,
-    backgroundColor: Colors.primary,
-    borderRadius: Layout.borderRadius.lg,
+  passwordRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    marginTop: Layout.spacing.sm,
-    ...Layout.shadow.md,
+    borderWidth: 1,
+    borderColor: '#CBD5E1',
+    borderRadius: 12,
   },
-  primaryButtonDisabled: {
-    opacity: 0.6,
-  },
-  primaryButtonText: {
-    fontSize: Typography.fontSize.lg,
-    fontWeight: Typography.fontWeight.semibold,
-    color: Colors.textOnPrimary,
-  },
-  dashboardButton: {
-    width: '100%',
-    marginTop: Layout.spacing['3xl'],
-  },
-  orDividerContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginVertical: Layout.spacing.lg,
-  },
-  orLine: {
+  passwordInput: {
     flex: 1,
-    height: 1,
-    backgroundColor: '#E2E8F0',
-  },
-  orText: {
-    fontSize: Typography.fontSize.xs,
-    color: '#94A3B8',
-    fontWeight: Typography.fontWeight.semibold,
-    marginHorizontal: Layout.spacing.md,
-    letterSpacing: 0.5,
-  },
-  outlineButton: {
     height: 52,
-    borderRadius: Layout.borderRadius.lg,
-    borderWidth: 1.2,
-    borderColor: '#93C5FD',
-    backgroundColor: '#F0F9FF',
-    flexDirection: 'row',
+    paddingHorizontal: 16,
+    color: '#0F172A',
+    fontSize: 16,
+  },
+  visibilityButton: { padding: 14 },
+  visibilityText: { color: Colors.primary, fontWeight: '600' },
+  error: { color: '#B91C1C', fontSize: 13, lineHeight: 20, marginTop: 12 },
+  button: {
+    height: 52,
+    borderRadius: 12,
+    backgroundColor: Colors.primary,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 8,
-    marginBottom: Layout.spacing.xl,
+    marginTop: 24,
   },
-  outlineButtonText: {
-    fontSize: Typography.fontSize.md,
-    fontWeight: Typography.fontWeight.semibold,
-    color: '#0284C7',
-  },
-  footerNote: {
-    marginTop: Layout.spacing.sm,
-  },
-  resendContainer: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginBottom: Layout.spacing.lg,
-  },
-  resendNormalText: {
-    fontSize: Typography.fontSize.xs,
+  disabled: { opacity: 0.6 },
+  buttonText: { color: '#FFFFFF', fontWeight: '600', fontSize: 17 },
+  footer: {
+    fontSize: 12,
     color: '#64748B',
-  },
-  resendCountdownText: {
-    fontSize: Typography.fontSize.xs,
-    color: '#64748B',
-  },
-  timerColor: {
-    color: Colors.primary,
-    fontWeight: Typography.fontWeight.bold,
-  },
-  resendActionText: {
-    fontSize: Typography.fontSize.xs,
-    fontWeight: Typography.fontWeight.bold,
-    color: Colors.primary,
-    textDecorationLine: 'underline',
-  },
-  changePhoneButton: {
-    alignSelf: 'center',
-    paddingVertical: Layout.spacing.sm,
-    paddingHorizontal: Layout.spacing.md,
-    marginTop: Layout.spacing.xs,
-    marginBottom: Layout.spacing.sm,
-  },
-  changePhoneText: {
-    fontSize: Typography.fontSize.sm,
-    fontWeight: Typography.fontWeight.semibold,
-    color: Colors.primary,
-    textDecorationLine: 'underline',
-  },
-  bottomSpacer: {
-    height: 30,
+    textAlign: 'center',
+    marginTop: 20,
   },
 });
 

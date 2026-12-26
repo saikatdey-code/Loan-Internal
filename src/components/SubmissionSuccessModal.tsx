@@ -8,6 +8,7 @@
  * - Status pill with verification status note
  * - Primary "Go to Dashboard" action button
  */
+import { Colors } from '../constants/colors';
 import Modal from './AccountModal';
 import React, {useEffect, useRef, useState, useCallback} from 'react';
 import {
@@ -190,7 +191,7 @@ const SubmissionSuccessModal: React.FC<SubmissionSuccessModalProps> = ({
               </View>
               <View style={[styles.sparkle, styles.sparkleTopRight]}>
                 <Svg width={18} height={18} viewBox="0 0 24 24">
-                  <Polygon points="12,0 15,9 24,12 15,15 12,24 9,15 0,12 9,9" fill="#10B981" />
+                  <Polygon points="12,0 15,9 24,12 15,15 12,24 9,15 0,12 9,9" fill={Colors.primaryMedium} />
                 </Svg>
               </View>
               <View style={[styles.sparkle, styles.sparkleBottomLeft]}>
@@ -228,7 +229,7 @@ const SubmissionSuccessModal: React.FC<SubmissionSuccessModalProps> = ({
                       <Svg width={13} height={13} viewBox="0 0 24 24" fill="none">
                         <Path
                           d="M20 6L9 17L4 12"
-                          stroke="#059669"
+                          stroke={Colors.primary}
                           strokeWidth={2.4}
                           strokeLinecap="round"
                           strokeLinejoin="round"
@@ -245,12 +246,12 @@ const SubmissionSuccessModal: React.FC<SubmissionSuccessModalProps> = ({
                           width="13"
                           height="13"
                           rx="2"
-                          stroke="#00875A"
+                          stroke={Colors.primary}
                           strokeWidth={1.8}
                         />
                         <Path
                           d="M5 15H4C2.89543 15 2 14.1046 2 13V4C2 2.89543 2.89543 2 4 2H13C14.1046 2 15 2.89543 15 4V5"
-                          stroke="#00875A"
+                          stroke={Colors.primary}
                           strokeWidth={1.8}
                           strokeLinecap="round"
                         />
@@ -274,13 +275,13 @@ const SubmissionSuccessModal: React.FC<SubmissionSuccessModalProps> = ({
                   <Svg width={14} height={14} viewBox="0 0 24 24" fill="none">
                     <Path
                       d="M12 22C17.5228 22 22 17.5228 22 12C22 6.47715 17.5228 2 12 2C6.47715 2 2 6.47715 2 12C2 17.5228 6.47715 22 12 22Z"
-                      fill="#DCFCE7"
-                      stroke="#00875A"
+                      fill={Colors.primarySoft}
+                      stroke={Colors.primary}
                       strokeWidth={1.8}
                     />
                     <Path
                       d="M12 6V12L16 14"
-                      stroke="#00875A"
+                      stroke={Colors.primary}
                       strokeWidth={1.8}
                       strokeLinecap="round"
                     />
@@ -371,7 +372,7 @@ const styles = StyleSheet.create({
     width: 96,
     height: 96,
     borderRadius: 48,
-    backgroundColor: '#ECFDF5',
+    backgroundColor: Colors.primaryTint,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -379,7 +380,7 @@ const styles = StyleSheet.create({
     width: 78,
     height: 78,
     borderRadius: 39,
-    backgroundColor: '#D1FAE5',
+    backgroundColor: Colors.primarySoft,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -387,10 +388,10 @@ const styles = StyleSheet.create({
     width: 60,
     height: 60,
     borderRadius: 30,
-    backgroundColor: '#00875A',
+    backgroundColor: Colors.primary,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#00875A',
+    shadowColor: Colors.primary,
     shadowOffset: {width: 0, height: 6},
     shadowOpacity: 0.35,
     shadowRadius: 10,
@@ -457,7 +458,7 @@ const styles = StyleSheet.create({
   appIdValue: {
     fontSize: 14,
     fontWeight: '700',
-    color: '#00875A',
+    color: Colors.primary,
     fontFamily: 'monospace',
   },
   copyBtn: {
@@ -467,23 +468,23 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 8,
-    backgroundColor: '#E6F4EA',
+    backgroundColor: Colors.primaryLight,
     borderWidth: 1,
-    borderColor: '#BBF7D0',
+    borderColor: Colors.primaryBorder,
   },
   copyBtnSuccess: {
-    backgroundColor: '#DCFCE7',
-    borderColor: '#86EFAC',
+    backgroundColor: Colors.primarySoft,
+    borderColor: Colors.primaryMuted,
   },
   copyText: {
     fontSize: 12,
     fontWeight: '600',
-    color: '#00875A',
+    color: Colors.primary,
   },
   copyTextSuccess: {
     fontSize: 12,
     fontWeight: '600',
-    color: '#059669',
+    color: Colors.primary,
   },
   message: {
     fontSize: 13.5,
@@ -495,9 +496,9 @@ const styles = StyleSheet.create({
   statusPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#F0FDF4',
+    backgroundColor: Colors.primaryTint,
     borderWidth: 1,
-    borderColor: '#BBF7D0',
+    borderColor: Colors.primaryBorder,
     borderRadius: 10,
     paddingHorizontal: 10,
     paddingVertical: 7,
@@ -514,20 +515,20 @@ const styles = StyleSheet.create({
   statusPillText: {
     fontSize: 12,
     fontWeight: '600',
-    color: '#00875A',
+    color: Colors.primary,
     flexShrink: 1,
   },
   primaryButton: {
     width: '100%',
     alignSelf: 'stretch',
     height: 50,
-    backgroundColor: '#00875A',
+    backgroundColor: Colors.primary,
     borderRadius: 14,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    shadowColor: '#00875A',
+    shadowColor: Colors.primary,
     shadowOffset: {width: 0, height: 4},
     shadowOpacity: 0.28,
     shadowRadius: 8,

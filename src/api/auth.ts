@@ -1,6 +1,34 @@
 import apiClient from './client';
-import {API_ENDPOINTS, API_HEADERS} from './config';
-import {getToken} from '../services/storage';
+import {API_ENDPOINTS} from './config';
+import {encryptAes256Cbc} from '../utils/crypto';
+import {getToken, type AdminProfile} from '../services/storage';
+
+export interface AdminLoginPayload {
+  // The backend accepts either an email address or a user ID in this field.
+  email: string;
+  password: string;
+  userType: 'admin';
+}
+
+export interface AdminLoginResponse {
+  success?: boolean;
+  status?: number | boolean;
+  message?: string;
+  data?: {
+    token?: string;
+    userDetails?: AdminProfile;
+  };
+}
+
+export const adminLogin = async (
+  payload: AdminLoginPayload,
+): Promise<AdminLoginResponse> => {
+  const response = await apiClient.post<AdminLoginResponse>(
+    API_ENDPOINTS.ADMIN_LOGIN,
+    payload,
+  );
+  return response.data;
+};
 
 export interface ApplicantLoginPayload {
   phone?: string;
@@ -119,7 +147,7 @@ export const sendPhoneOtp = async (
       // Localhost dev server fallback for http://localhost:3000/api/send-phone-otp
       const localResp = await fetch('http://localhost:3000/api/send-phone-otp', {
         method: 'POST',
-        headers: {...API_HEADERS, 'Content-Type': 'application/json'},
+        headers: {'Content-Type': 'application/json'},
         body: JSON.stringify(payload),
       });
       if (localResp.ok) {
@@ -151,7 +179,7 @@ export const verifyOtp = async (
       // Localhost dev server fallback for http://localhost:3000/api/verify-otp
       const localResp = await fetch('http://localhost:3000/api/verify-otp', {
         method: 'POST',
-        headers: {...API_HEADERS, 'Content-Type': 'application/json'},
+        headers: {'Content-Type': 'application/json'},
         body: JSON.stringify(payload),
       });
       if (localResp.ok) {
@@ -163,6 +191,23 @@ export const verifyOtp = async (
     }
     throw err;
   }
+};
+
+export interface VerifyLoanOtpPayload {
+  loanId: string;
+  phone: string;
+  otp: string;
+}
+
+/** Encrypt the loan ID, phone and OTP together for loan verification. */
+export const verifyLoanOtp = async (
+  payload: VerifyLoanOtpPayload,
+): Promise<VerifyOtpResponse> => {
+  const response = await apiClient.post<VerifyOtpResponse>(
+    API_ENDPOINTS.VERIFY_LOAN_OTP,
+    {data: encryptAes256Cbc(payload)},
+  );
+  return response.data;
 };
 
 export interface VerifyAadhaarPayload {
@@ -226,7 +271,6 @@ export const getAadhaarDetails = async (
       const resp = await fetch(url, {
         method: 'GET',
         headers: {
-          ...API_HEADERS,
           Accept: 'application/json, text/plain, */*',
           Origin: 'https://wemanipur.com',
           Referer: 'https://wemanipur.com/',

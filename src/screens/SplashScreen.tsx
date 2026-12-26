@@ -2,6 +2,7 @@
  * SplashScreen — High-end, clean launch screen.
  * Displays an animated "Hello" front and center with smooth Apple-grade choreography.
  */
+import { Colors } from '../constants/colors';
 import React, {useEffect, useRef} from 'react';
 import {
   View,
@@ -11,7 +12,7 @@ import {
   Easing,
 } from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
-import {getToken, restoreLoginMobile} from '../services/storage';
+import {getToken, getAdminProfile, restoreLoginMobile} from '../services/storage';
 import type {RootStackScreenProps} from '../types/navigation';
 
 
@@ -131,8 +132,9 @@ const SplashScreen: React.FC<Props> = ({navigation}) => {
         }),
       ]).start(async () => {
         const token = await getToken();
-        const mobile = await restoreLoginMobile();
-        if (token && token.trim().length > 0 && mobile) {
+        const admin = await getAdminProfile();
+        await restoreLoginMobile();
+        if (token && token.trim().length > 0 && admin) {
           navigation.replace('MainTabs', undefined);
         } else {
           navigation.replace('Auth', { screen: 'Login' });
@@ -222,7 +224,7 @@ const styles = StyleSheet.create({
     width: 200,
     height: 200,
     borderRadius: 100,
-    backgroundColor: '#E8F5EF',
+    backgroundColor: Colors.primaryLight,
   },
   lettersRow: {
     flexDirection: 'row',

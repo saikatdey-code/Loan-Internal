@@ -1,6 +1,7 @@
 /**
  * FaqScreen — Frequently Asked Questions for WEmanipur.
  */
+import { Colors } from '../constants/colors';
 import React, {useState} from 'react';
 import {
   View,
@@ -83,7 +84,7 @@ const FaqScreen: React.FC = () => {
                     }}>
                     <Path
                       d="M6 9L12 15L18 9"
-                      stroke={isExpanded ? '#00875A' : '#64748B'}
+                      stroke={isExpanded ? Colors.secondary : '#64748B'}
                       strokeWidth={2}
                       strokeLinecap="round"
                     />
@@ -118,7 +119,7 @@ const styles = StyleSheet.create({
   },
   badgeRow: {
     alignSelf: 'flex-start',
-    backgroundColor: '#DCFCE7',
+    backgroundColor: Colors.secondaryLight,
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 12,
@@ -127,7 +128,7 @@ const styles = StyleSheet.create({
   badgeText: {
     fontSize: 10,
     fontWeight: '700',
-    color: '#00875A',
+    color: Colors.secondary,
     letterSpacing: 0.8,
   },
   screenTitle: {
@@ -153,7 +154,7 @@ const styles = StyleSheet.create({
     borderColor: '#E2E8F0',
   },
   faqCardActive: {
-    borderColor: '#B6E3CB',
+    borderColor: Colors.border,
     backgroundColor: '#FAFCFB',
   },
   faqHeader: {

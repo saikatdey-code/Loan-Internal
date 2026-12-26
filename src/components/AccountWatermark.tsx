@@ -5,14 +5,23 @@ import {
   subscribeLoginMobile,
 } from '../state/loginIdentity';
 
+import {
+  isWatermarkSuppressed,
+  subscribeWatermarkVisibility,
+} from '../state/watermarkVisibility';
+
 /** Fixed above content, repeated so a single edge crop does not remove identity. */
 const AccountWatermark: React.FC = () => {
   const mobile = useSyncExternalStore(
     subscribeLoginMobile,
     getLoginMobileSnapshot,
   );
+  const suppressed = useSyncExternalStore(
+    subscribeWatermarkVisibility,
+    isWatermarkSuppressed,
+  );
   const { width, height } = useWindowDimensions();
-  if (!mobile) {
+  if (!mobile || suppressed) {
     return null;
   }
   // Repeat the mobile number in two evenly spaced columns.

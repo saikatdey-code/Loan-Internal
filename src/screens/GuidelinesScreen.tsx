@@ -1,6 +1,7 @@
 /**
  * GuidelinesScreen — Scheme guidelines and eligibility criteria for WEmanipur.
  */
+import { Colors } from '../constants/colors';
 import React from 'react';
 import {
   View,
@@ -19,7 +20,7 @@ const GUIDELINES_DATA = [
     title: 'Eligibility Criteria',
     description:
       'Female residents of Manipur aged between 18 and 59 years with valid Aadhaar identification.',
-    iconColor: '#00875A',
+    iconColor: Colors.primary,
   },
   {
     id: '2',
@@ -89,20 +90,20 @@ const GuidelinesScreen: React.FC = () => {
           <Svg width={18} height={18} viewBox="0 0 24 24" fill="none">
             <Path
               d="M21 15V19C21 20.1046 20.1046 21 19 21H5C3.89543 21 3 20.1046 3 19V15"
-              stroke="#00875A"
+              stroke={Colors.primary}
               strokeWidth={2}
               strokeLinecap="round"
             />
             <Path
               d="M7 10L12 15L17 10"
-              stroke="#00875A"
+              stroke={Colors.primary}
               strokeWidth={2}
               strokeLinecap="round"
               strokeLinejoin="round"
             />
             <Path
               d="M12 15V3"
-              stroke="#00875A"
+              stroke={Colors.primary}
               strokeWidth={2}
               strokeLinecap="round"
             />
@@ -135,7 +136,7 @@ const styles = StyleSheet.create({
   },
   badgeRow: {
     alignSelf: 'flex-start',
-    backgroundColor: '#DCFCE7',
+    backgroundColor: Colors.primarySoft,
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 12,
@@ -144,7 +145,7 @@ const styles = StyleSheet.create({
   badgeText: {
     fontSize: 10,
     fontWeight: '700',
-    color: '#00875A',
+    color: Colors.primary,
     letterSpacing: 0.8,
   },
   screenTitle: {
@@ -203,7 +204,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: '#FFFFFF',
     borderWidth: 1.5,
-    borderColor: '#B6E3CB',
+    borderColor: Colors.primaryBorder,
     borderRadius: 12,
     paddingVertical: 13,
     gap: 8,
@@ -211,7 +212,7 @@ const styles = StyleSheet.create({
   downloadButtonText: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#00875A',
+    color: Colors.primary,
   },
 });
 

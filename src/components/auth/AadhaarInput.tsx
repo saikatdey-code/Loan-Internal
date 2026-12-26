@@ -155,7 +155,7 @@ const styles = StyleSheet.create({
     ...Layout.shadow.sm,
   },
   boxFilled: {
-    borderColor: '#00875A',
+    borderColor: Colors.primary,
     backgroundColor: '#FFFFFF',
   },
   boxError: {
