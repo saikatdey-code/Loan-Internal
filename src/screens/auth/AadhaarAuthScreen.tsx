@@ -55,6 +55,7 @@ import {
   getUserProfile,
 } from '../../services/storage';
 import type {RootStackScreenProps} from '../../types/navigation';
+import {isValidAadhaar} from '../../utils/aadhaar';
 
 type Props = RootStackScreenProps<'AadhaarAuth'>;
 type ScrollViewInstance = React.ElementRef<typeof ScrollView>;
@@ -135,8 +136,15 @@ const AadhaarAuthScreen: React.FC<Props> = ({navigation, route}) => {
 
   const handleVerify = useCallback(async () => {
     const cleanAadhaar = aadhaarNumber.replace(/\D/g, '');
-    if (cleanAadhaar.length < 12) {
+    if (cleanAadhaar.length !== 12) {
       const msg = 'Please enter a valid 12-digit Aadhaar number';
+      setError(msg);
+      toast.error(msg);
+      return;
+    }
+    if (!isValidAadhaar(cleanAadhaar)) {
+      const msg =
+        'Invalid Aadhaar number. Please check the 12 digits on your Aadhaar card and try again.';
       setError(msg);
       toast.error(msg);
       return;
